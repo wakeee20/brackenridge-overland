@@ -66,7 +66,7 @@ button.go:hover{background:#ff9140}
 @media(max-width:760px){#garage{grid-template-columns:1fr;grid-template-rows:minmax(0,30vh) minmax(0,1fr)}#glist{border-right:0}#gdet{margin:10px;width:auto;justify-self:stretch;padding:14px}#gdet h2{font-size:28px}}
 </style>
 <div id="garage" class="hide">
-  <div id="glist"><h1>The Garage</h1><div class="sub">Brackenridge Motor Works, 1949–2026. Brackenridge is fictional. The Series III is built from your Sketchfab model.</div><div id="cars"></div></div>
+  <div id="glist"><h1>The Garage</h1><div class="sub">Brackenridge Motor Works, 1949–2026. A fictional marque.</div><div id="cars"></div></div>
   <div id="gdet">
     <div id="gyear"></div><h2 id="gname"></h2><div id="gblurb"></div>
     <div id="gstats"></div>
@@ -1019,6 +1019,7 @@ async function loadMap(id) {
   await step('Ready', 100); $('load').classList.add('hide'); loading = false;
 }
 await step('Loading your Series III model…', 10); await loadModels(); sel = Math.max(0, VEH.findIndex(v => v.id === settings.last));
+if (VEH.some(v => v.model)) document.querySelector('#glist .sub').textContent = 'Brackenridge is a fictional marque. The Series III is built from a Sketchfab model.';
 await loadMap(settings.map);
 await step('Rolling out the garage…', 100);
 pick(sel); renderer.compile(scene, camera);
