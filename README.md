@@ -1,6 +1,6 @@
 # Brackenridge Overland
 
-A 3D off-road driving game that runs in your browser on a computer or an iPad. Drive a Land Rover Series III, Range Rover Classic or Land Rover Defender 90 across six maps, explore freely, race the trails, or play online with friends.
+A 3D off-road driving game that runs in your browser on a computer or an iPad. Drive a Land Rover Series III, Range Rover Classic or Land Rover Defender 90 across seven maps, explore freely, race the trails, or play online with friends.
 
 **Play it:** https://wakeee20.github.io/brackenridge-overland/
 
@@ -23,6 +23,7 @@ Players connect directly between browsers, so there's no server to run. Multipla
 | Red Rock Canyon | Mesas, dunes, an adobe town and a water tower |
 | Coastal Cliffs | A beach, dunes, white fishing houses and a lighthouse |
 | Frozen Pass | Snowfall, high peaks, log cabins and a frozen lake to drive across |
+| Adventure Park | A jump circuit with table-tops, a gap jump, kickers and whoops, a water course with a jump over the channel, a mud and rock section, a grandstand and a Ferris wheel |
 
 Every map has three trails: a loop and two point-to-point routes. Pick one in the garage.
 
@@ -46,6 +47,7 @@ Drag on the screen to look around. Gamepads work too.
 - Surfaces with different grip: grass, dirt, deep mud, rock, sand, snow, ice and river gravel
 - River fords where the engine floods if the water gets too deep
 - Checkpoint races with a best time saved for each trail and vehicle
+- A "Big air!" message showing your airtime when you land a jump
 - Tire tracks, grass, rain and snowfall, and four times of day with lit windows at dusk
 
 ## Tech

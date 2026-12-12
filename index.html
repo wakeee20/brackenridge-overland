@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Brackenridge Overland</title>
-<meta name="claude:search" content="A 3D off-road driving game in the browser. Drive a Land Rover Series III, Range Rover Classic or Defender 90 across six maps with villages, farmland, a coast with a lighthouse, a desert canyon, a rainforest and a snowy pass. Several trails per map, checkpoint races, and a lobby to play with friends online. Works with keyboard, gamepad or touch on iPad. Similar to off-road driving simulators.">
+<meta name="claude:search" content="A 3D off-road driving game in the browser. Drive a Land Rover Series III, Range Rover Classic or Defender 90 across seven maps, including an adventure park with jumps and a water course, villages, farmland, a coast with a lighthouse, a desert canyon, a rainforest and a snowy pass. Several trails per map, checkpoint races, and a lobby to play with friends online. Works with keyboard, gamepad or touch on iPad. Similar to off-road driving simulators.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap">
 <style>
@@ -337,6 +337,24 @@ const MAPS = {
   classify(x,z,h,sl,tm,mm,rm,under){ if(under)return 4; if(rm>.35||sl>.7)return 3; if(h<3.6&&x>coastX(z)-95)return 4; if(mm>.4)return 2; if(tm>.35)return 1; return 0; },
   pal:[[.28,.36,.16],[.40,.31,.20],[.18,.13,.08],[.44,.42,.38],[.80,.72,.55],[.90,.92,.95],[.38,.36,.31],[.7,.82,.9],[.8,.82,.86]],
   veg:[{k:'pine',n:1400,on:{0:1},hue:[.3,.05],lum:[.12,.05]},{k:'bush',n:3000,on:{0:1,4:.12},hue:[.2,.07],lum:[.15,.06]},{k:'rock',n:900,on:{3:1,4:.04}},{k:'grass',n:26000,on:{0:1,4:.06},hue:[.18,.05],lum:[.22,.07]}]},
+ park:{name:'Adventure Park',sub:'Jumps, a water course, rides',tod:'Noon',fog:0.8,water:0,
+  trails:[{name:'Jump Circuit',loop:1,pts:[[-200,200],[-60,232],[60,200],[120,120],[100,20],[20,-40],[-80,-20],[-180,40],[-232,120]]},
+          {name:'Water Course',loop:1,channel:1,pts:[[150,-100],[220,-40],[300,-80],[320,-180],[260,-262],[160,-280],[80,-220],[60,-140]]},
+          {name:'Mud and Rocks',pts:[[-250,-90],[-210,-180],[-150,-235],[-80,-280],[0,-250],[40,-170]]}],
+  feats:[{tr:0,t:0.06,k:'table',h:2.4},{tr:0,t:0.2,k:'gap',h:2.2},{tr:0,t:0.36,k:'whoops'},{tr:0,t:0.52,k:'kicker',h:1.6},{tr:0,t:0.67,k:'table',h:3.2},{tr:0,t:0.84,k:'whoops'},
+         {tr:1,t:0.03,k:'kicker',h:1.5},{tr:1,t:0.55,k:'gap',h:1.8}],
+  villages:[], props:[{k:'stand',x:-125,z:264,yaw:Math.PI},{k:'ferris',x:-20,z:112,yaw:0.4},{k:'kiosk',x:-92,z:104,yaw:0.3},{k:'kiosk',x:-64,z:92,yaw:0.1},{k:'kiosk',x:5,z:72,yaw:-0.4},
+    {k:'tent',x:34,z:146,yaw:0},{k:'tent',x:-112,z:152,yaw:0},{k:'arch',x:-200,z:200,yaw:'trail0'},{k:'kiosk',x:196,z:-206,yaw:0},{k:'stand',x:118,z:-40,yaw:-2.2}],
+  mud:[[-210,-180,32],[-180,40,16]], rock:[[-80,-280,32],[30,-205,18]],
+  rivers:[], pond:[195,-170,30],
+  height(x,z,tm,mm,rm,cm){ let h=3+0.8*fbm(x*.01,z*.01,3)+20*gauss(x,z,-150,-235,42)+10*gauss(x,z,-300,300,80)+edge(x,z,60);
+    if(cm>0.05) h=lerp(h,WATER-0.6-0.3*Math.max(0,Math.sin(x*.05+z*.03)),sstep(0.12,0.55,cm));
+    const pd=Math.hypot(x-195,z+170); h=lerp(h,WATER-1.8,1-sstep(20,34,pd));
+    return h+featH(x,z); },
+  classify(x,z,h,sl,tm,mm,rm,under){ if(under)return 6; if(featH(x,z)>0.06)return 1; if(rm>.35||sl>1.0)return 3; if(mm>.4)return 2; if(tm>.3)return 1; return 0; },
+  tint(x,z,c){ const f=featH(x,z); if(f>0.06) return [.58,.33,.2].map(q=>q*(0.9+0.12*Math.min(1,f/3))); return c; },
+  pal:[[.2,.4,.13],[.47,.33,.21],[.18,.13,.08],[.44,.42,.38],[.62,.55,.42],[.90,.92,.95],[.42,.42,.40],[.7,.82,.9],[.8,.82,.86]],
+  veg:[{k:'broad',n:900,on:{0:1},hue:[.24,.06],lum:[.16,.06]},{k:'bush',n:1200,on:{0:1},hue:[.24,.06],lum:[.14,.05]},{k:'rock',n:200,on:{3:1}},{k:'grass',n:14000,on:{0:1},hue:[.22,.05],lum:[.2,.06]}]},
  alpine:{name:'Frozen Pass',sub:'Snow, a frozen lake, cabins',tod:'Morning',fog:1.3,fogTint:0xdfe6ee,water:0,ice:true,weather:'snow',
   trails:[{name:'Mountain Loop',loop:1,pts:[[-300,-200],[-150,-290],[20,-260],[170,-180],[255,-20],[225,150],[120,250],[-40,260],[-200,200],[-290,60],[-330,-80]]},
           {name:'Lake Crossing',pts:[[60,-80],[150,-20],[235,60],[300,150],[340,240]]},
@@ -350,7 +368,14 @@ const MAPS = {
   pal:[[.32,.38,.26],[.6,.58,.55],[.85,.88,.93],[.32,.32,.34],[.6,.58,.55],[.92,.95,.99],[.5,.5,.52],[.74,.86,.94],[.8,.83,.88]],
   veg:[{k:'pine',n:5200,on:{5:1},snowy:1,hue:[.36,.05],lum:[.1,.05]},{k:'rock',n:1200,on:{3:1,5:.04}}]}
 };
-let MAP, MAPID, WATER, HASWATER, ICE;
+let MAP, MAPID, WATER, HASWATER, ICE, FEATS = [];
+function featH(x, z) { let t = 0; for (const f of FEATS) { const dx = x - f.x, dz = z - f.z; if (dx * dx + dz * dz > f.r2) continue;
+    const u = dx * f.s + dz * f.c, v = Math.abs(dx * f.c - dz * f.s), side = 1 - sstep(f.w / 2, f.w / 2 + 2.5, v); if (side <= 0) continue; let h = 0;
+    if (f.k === 'kicker' || f.k === 'gap') { if (u >= -10 && u <= 0) h = f.h * Math.pow((u + 10) / 10, 1.4); else if (u > 0 && u < 1) h = f.h * (1 - u);
+      if (f.k === 'gap') { const g = 13, hl = f.h * 0.9; if (u > g - 2 && u <= g) h = Math.max(h, hl * (u - g + 2) / 2); else if (u > g && u < g + 14) h = Math.max(h, hl * Math.pow(1 - (u - g) / 14, 1.2)); } }
+    else if (f.k === 'table') { if (u >= -10 && u < 0) h = f.h * (u + 10) / 10; else if (u >= 0 && u <= 10) h = f.h; else if (u > 10 && u < 22) h = f.h * (1 - (u - 10) / 12); }
+    else if (f.k === 'whoops') { if (u >= 0 && u <= 33) h = 0.7 * (0.5 - 0.5 * Math.cos(2 * Math.PI * u / 5.5)); }
+    t += h * side; } return t; }
 /* ================= Terrain data ================= */
 const S = 1000, N = 450, D = S / N;
 let H, ST, MASK, SITE, FT, TRAILS = [], allPts = [], trailSel = 0, cps = [], BUILD = [];
@@ -380,6 +405,8 @@ function buildMasks() {
   allPts = TRAILS.flatMap(t => t.pts);
   const line = (pts, w, close) => { g.lineWidth = w * k; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); pts.forEach((p, n) => { const [a, b] = P(p.x, p.z); n ? g.lineTo(a, b) : g.moveTo(a, b); }); if (close) g.closePath(); g.stroke(); };
   g.strokeStyle = '#f00'; TRAILS.forEach(t => line(t.pts, 7.5, t.loop));
+  FEATS = []; for (const f of MAP.feats || []) { const t = TRAILS[f.tr], L = t.pts.length, i = Math.floor(f.t * L), a = t.pts[Math.max(0, i - 4)], b = t.pts[Math.min(L - 1, i + 4)], p = t.pts[i], yaw = Math.atan2(b.x - a.x, b.z - a.z);
+    FEATS.push({ ...f, x: p.x, z: p.z, s: Math.sin(yaw), c: Math.cos(yaw), w: f.k === 'whoops' ? 9 : 9, r2: 42 * 42 }); }
   g.fillStyle = '#f00';
   for (const v of MAP.villages || []) { let best = null, bd = 1e9; for (const p of allPts) { const d = Math.hypot(p.x - v.x, p.z - v.z); if (d < bd) { bd = d; best = p; } }
     if (best && bd > 5) line([{ x: v.x, z: v.z }, best], 6, false); const [a, b] = P(v.x, v.z); g.beginPath(); g.arc(a, b, Math.min(14, v.r * 0.3) * k, 0, 7); g.fill(); }
@@ -389,7 +416,10 @@ function buildMasks() {
   const blur = a => { const b = new Float32Array(M * M), r = 2; for (let pass = 0; pass < 2; pass++) { const src = pass ? b.slice() : a, dst = pass ? a : b;
       for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { let s = 0, c = 0; for (let t = -r; t <= r; t++) { const xx = pass ? x : x + t, yy = pass ? y + t : y; if (xx < 0 || yy < 0 || xx >= M || yy >= M) continue; s += src[yy * M + xx]; c++; } dst[y * M + x] = s / c; } } };
   ch.forEach(blur);
-  MASK = { at(c, x, z) { const u = clamp((x + S / 2) * k, 0, M - 1), v = clamp((z + S / 2) * k, 0, M - 1); return ch[c][(v | 0) * M + (u | 0)]; } };
+  const chT = TRAILS.find(t => t.channel); if (chT) { const c2 = document.createElement('canvas'); c2.width = c2.height = M; const g2 = c2.getContext('2d'); g2.fillStyle = '#000'; g2.fillRect(0, 0, M, M);
+    g2.strokeStyle = '#f00'; g2.lineWidth = 13 * k; g2.lineJoin = 'round'; g2.beginPath(); chT.pts.forEach((p, n) => { const [a, b] = P(p.x, p.z); n ? g2.lineTo(a, b) : g2.moveTo(a, b); }); g2.closePath(); g2.stroke();
+    const d2 = g2.getImageData(0, 0, M, M).data, a3 = new Float32Array(M * M); for (let n = 0; n < M * M; n++) a3[n] = d2[n * 4] / 255; blur(a3); ch.push(a3); }
+  MASK = { at(c, x, z) { if (!ch[c]) return 0; const u = clamp((x + S / 2) * k, 0, M - 1), v = clamp((z + S / 2) * k, 0, M - 1); return ch[c][(v | 0) * M + (u | 0)]; } };
 }
 function makeCps(t) {
   const L = t.pts.length, n = clamp(Math.round(t.len / 85), 5, 14), out = [];
@@ -400,7 +430,7 @@ function makeCps(t) {
 }
 // ---- building sites (houses) ----
 const DIMS = { cottage: () => [7 + rnd() * 3, 5.5 + rnd() * 1.5], brick: () => [7 + rnd() * 3, 6 + rnd() * 2], white: () => [6 + rnd() * 3, 5 + rnd() * 2], barn: () => [13 + rnd() * 3, 8 + rnd() * 2],
-  church: () => [20, 9], stilt: () => [5.5 + rnd() * 1.5, 4.5 + rnd()], adobe: () => [6 + rnd() * 4, 5 + rnd() * 3], cabin: () => [6 + rnd() * 2, 5 + rnd() * 1.5], lighthouse: () => [5, 5], tower: () => [6, 6] };
+  church: () => [20, 9], stilt: () => [5.5 + rnd() * 1.5, 4.5 + rnd()], adobe: () => [6 + rnd() * 4, 5 + rnd() * 3], cabin: () => [6 + rnd() * 2, 5 + rnd() * 1.5], lighthouse: () => [5, 5], tower: () => [6, 6], stand: () => [30, 10], ferris: () => [9, 14], kiosk: () => [3.4, 3], tent: () => [8, 8], arch: () => [20, 2] };
 function placeSites() {
   const W = N + 1; BUILD = []; SITE = new Uint8Array(W * W); seed = 777 + MAPID.length * 31;
   const tryPlace = (style, cx, cz, r, faceX, faceZ, tries = 40) => {
@@ -424,7 +454,12 @@ function placeSites() {
     if (v.church) tryPlace('church', v.x + 18, v.z + 10, 8, v.x, v.z, 60);
     for (let i = 0; i < v.n; i++) { const st = v.style === 'farm' ? (i % 3 === 1 ? 'barn' : 'cottage') : v.style; tryPlace(st, v.x, v.z, v.r, v.x, v.z); }
   }
-  for (const p of MAP.props || []) tryPlace(p.k, p.x, p.z, 6, p.x + 1, p.z, 60);
+  for (const p of MAP.props || []) {
+    if (p.yaw === undefined) { tryPlace(p.k, p.x, p.z, 6, p.x + 1, p.z, 60); continue; }
+    let yaw = p.yaw; if (yaw === 'trail0') { const t = TRAILS[0].pts; yaw = Math.atan2(t[4].x - t[0].x, t[4].z - t[0].z); }
+    const [w, dp] = DIMS[p.k](), b = { style: p.k, x: p.x, z: p.z, w, d: dp, yaw, rad: Math.hypot(w, dp) / 2, y: hAt(p.x, p.z), seed: 1 };
+    if (p.k !== 'arch') { const c = Math.cos(yaw), s = Math.sin(yaw); b.y = [[0, 0], [-w / 2, -dp / 2], [w / 2, -dp / 2], [-w / 2, dp / 2], [w / 2, dp / 2]].reduce((a, [lx, lz]) => a + hAt(p.x + lx * c + lz * s, p.z - lx * s + lz * c), 0) / 5; flatten(b); }
+    BUILD.push(b); }
 }
 function flatten(b) {
   const W = N + 1, margin = 4.5, R = b.rad + margin, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
@@ -439,7 +474,7 @@ function buildHeights() {
   const W = N + 1; H = new Float32Array(W * W); ST = new Uint8Array(W * W); FT = new Uint8Array(W * W);
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
     const x = -S / 2 + i * D, z = -S / 2 + j * D, tm = MASK.at(0, x, z), mm = MASK.at(1, x, z), rm = MASK.at(2, x, z);
-    let h = MAP.height(x, z, tm, mm, rm);
+    let h = MAP.height(x, z, tm, mm, rm, MASK.at(3, x, z));
     h -= 0.35 * mm * (0.6 + 0.4 * fbm(x * 0.2, z * 0.2, 2));
     h += rm * (1.5 * Math.max(0, vnoise(x * 0.26 + 5, z * 0.26) - 0.1) + 0.8 * Math.max(0, vnoise(x * 0.55, z * 0.55 + 9)));
     if (MAP.rivers.length) { const dr = riverDist(x, z), bank = 1 - sstep(9, 30, dr), bed = lerp(WATER - 2.6, WATER - 0.65, clamp(tm * 1.6, 0, 1)); if (bank > 0) h = lerp(h, Math.min(h, bed), bank); }
@@ -535,6 +570,7 @@ function buildTerrain() {
     if (t === 1 && Math.abs(v2) < 0.08) c = c.map(q => q * 0.82);
     if (FT[n]) { const [u] = fieldUV(x, z), row = 0.86 + 0.14 * Math.sin(u * 75 * 2.4); const F = [null, [.66, .58, .3], [.22, .4, .12], [.34, .25, .16]][FT[n]]; c = F.map(q => q * row * (1 + 0.08 * v)); }
     if (SITE[n] && t !== 4) c = c.map((q, k) => lerp(q, C[t === 8 ? 8 : 1][k], 0.5));
+    if (MAP.tint) c = MAP.tint(x, z, c);
     col[n * 3] = c[0]; col[n * 3 + 1] = c[1]; col[n * 3 + 2] = c[2];
   }
   const idx = new Uint32Array(N * N * 6); let k = 0;
@@ -675,6 +711,23 @@ function buildBuildings() {
     const st = b.style, P = HPAL[st] || HPAL.cottage, w = b.w, d = b.d;
     if (st === 'lighthouse') { const cols = ['#f2f0ea', '#b0251d']; for (let k = 0; k < 6; k++) cyl(2.3 - k * 0.12, 2.3 - (k + 1) * 0.12, 2.6, 0, 1.3 + k * 2.6, 0, cols[k % 2], 16);
       cyl(1.9, 1.9, 0.25, 0, 15.8, 0, '#2a2a2a', 16); cyl(1.1, 1.1, 1.8, 0, 16.9, 0, 0, 12, true); cyl(0.2, 1.4, 1.2, 0, 18.4, 0, '#b0251d', 12); box(1.1, 2.0, 0.1, 0, 1.0, 2.25, P.door || '#2c4a63'); continue; }
+    if (st === 'stand') { const seats = ['#2f6db5', '#e8e2cf', '#d8432c']; for (let k = 0; k < 6; k++) { const z = d / 2 - 0.9 - k * 1.5, hy = (k + 1) * 0.55; box(w, hy, 1.5, 0, hy / 2, z, '#9a968c'); box(w - 0.6, 0.3, 0.55, 0, hy + 0.15, z + 0.25, seats[k % 3]); }
+      box(w, 5.2, 0.3, 0, 2.6, -d / 2 + 0.15, '#8a867c'); for (const sx of [-1, 1]) box(0.3, 5.2, d, sx * (w / 2 - 0.15), 2.6, 0, '#8a867c');
+      for (let k = 0; k <= 5; k++) box(0.25, 6.2, 0.25, -w / 2 + 0.3 + k * (w - 0.6) / 5, 3.1, d / 2 - 0.2, '#5a5a5a'); box(w + 1.2, 0.3, d + 1.6, 0, 6.3, 0.4, '#c8432c'); box(w + 1.2, 0.8, 0.12, 0, 5.9, d / 2 + 1.2, '#f2f0ea'); continue; }
+    if (st === 'ferris') { const beam = (ax, ay, az, bx, by, bz, t, c) => { const L = Math.hypot(bx - ax, by - ay, bz - az), g = new THREE.BoxGeometry(t, L, t); g.lookAt(new THREE.Vector3(bx - ax, by - ay, bz - az)); g.rotateX(0); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(bx - ax, by - ay, bz - az).normalize()); const g2 = new THREE.BoxGeometry(t, L, t); g2.applyQuaternion(q); g2.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); push(g2, c); };
+      const cy = 14.5, R = 12; for (const sx of [-2.6, 2.6]) { beam(sx, 0, -6, sx, cy, 0, 0.5, '#e8e2cf'); beam(sx, 0, 6, sx, cy, 0, 0.5, '#e8e2cf'); }
+      { const g = new THREE.CylinderGeometry(0.5, 0.5, 6, 12); g.rotateZ(Math.PI / 2); g.translate(0, cy, 0); push(g, '#5a5a5a'); }
+      const cabs = ['#d8432c', '#2f6db5', '#f2c230', '#3f9a5a', '#8a4bb5', '#f07a1a'];
+      for (const sx of [-1.6, 1.6]) for (let k = 0; k < 24; k++) { const a0 = k / 24 * Math.PI * 2, a1 = (k + 1) / 24 * Math.PI * 2; beam(sx, cy + Math.sin(a0) * R, Math.cos(a0) * R, sx, cy + Math.sin(a1) * R, Math.cos(a1) * R, 0.35, '#f2f0ea'); }
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, y = cy + Math.sin(a) * R, z = Math.cos(a) * R; for (const sx of [-1.6, 1.6]) beam(sx, cy, 0, sx, y, z, 0.18, '#f2f0ea');
+        box(2.2, 1.6, 1.6, 0, y - 1.3, z, cabs[k % cabs.length]); box(2.3, 0.15, 1.8, 0, y - 0.45, z, '#f2f0ea'); }
+      continue; }
+    if (st === 'kiosk') { box(w, 2.5, d, 0, 1.25, 0, '#f2f0ea'); box(w - 0.6, 1.0, 0.1, 0, 1.6, d / 2 + 0.03, 0, true); box(w + 0.2, 0.15, d + 0.2, 0, 2.6, 0, '#d8432c');
+      for (let k = 0; k < 6; k++) { const g = new THREE.BoxGeometry(w / 6, 0.06, 1.4); g.rotateX(0.35); g.translate(-w / 2 + (k + 0.5) * w / 6, 2.3, d / 2 + 0.6); push(g, k % 2 ? '#f2f0ea' : '#d8432c'); } continue; }
+    if (st === 'tent') { const tc = pick(['#d8432c', '#2f6db5', '#f2c230', '#3f9a5a']); cyl(4, 4, 2.4, 0, 1.2, 0, '#f2f0ea', 12); const g = new THREE.ConeGeometry(4.4, 3.6, 12); g.translate(0, 4.2, 0); push(g, tc);
+      box(0.08, 1.6, 0.08, 0, 6.6, 0, '#5a5a5a'); box(0.9, 0.5, 0.04, 0.45, 7.1, 0, tc); box(1.6, 2.1, 0.1, 0, 1.05, 4.0, '#3a2a20'); continue; }
+    if (st === 'arch') { for (const sx of [-1, 1]) { box(1.5, 7.2, 1.5, sx * 9.5, 3.6, 0, '#2a2a2a'); box(1.7, 0.4, 1.7, sx * 9.5, 7.3, 0, '#f07a1a'); }
+      box(20.5, 1.8, 0.5, 0, 6.5, 0, '#f07a1a'); for (let k = 0; k < 20; k++) for (const r2 of [0, 1]) box(1.0, 0.45, 0.06, -9.5 + k, 5.85 + r2 * 0.45, 0.28, (k + r2) % 2 ? '#111111' : '#f2f2f2'); continue; }
     if (st === 'tower') { for (const [sx, sz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) box(0.3, 6, 0.3, sx, 3, sz, '#5a3e28'); cyl(2.6, 2.6, 3.2, 0, 7.6, 0, '#8a8a84', 14); cyl(2.8, 0.2, 1, 0, 9.7, 0, '#5a5a56', 14); continue; }
     const wall = pick(P.wall), roof = pick(P.roof), trim = P.trim;
     if (st === 'stilt') { const ph = 1.9; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]]) box(0.22, ph + 0.3, 0.22, sx * (w / 2 - 0.2), (ph + 0.3) / 2 - 0.3, sz * (d / 2 - 0.2), '#3a2a1c');
@@ -713,6 +766,14 @@ function buildBuildings() {
       const h1 = hAt(x - Math.sin(yaw) * 2, z - Math.cos(yaw) * 2), h2 = hAt(x + Math.sin(yaw) * 2, z + Math.cos(yaw) * 2); if (Math.abs(h1 - h2) > 1.6 || (HASWATER && Math.min(h1, h2) < WATER + 0.5)) continue;
       walls.push([x, (h1 + h2) / 2, z, yaw]); }
   }
+  if (MAPID === 'park') { const t = TRAILS[0], L = t.pts.length; seed = 4321;
+    for (let i = 0; i < L; i += 3) { const a = t.pts[(i - 5 + L) % L], p = t.pts[i], b = t.pts[(i + 5) % L], ya = Math.atan2(p.x - a.x, p.z - a.z), yb = Math.atan2(b.x - p.x, b.z - p.z);
+      let turn = yb - ya; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI; if (FEATS.some(f => Math.hypot(f.x - p.x, f.z - p.z) < 30)) continue;
+      const nx = Math.cos(ya), nz = -Math.sin(ya);
+      if (Math.abs(turn) > 0.12) { const sd = turn > 0 ? 1 : -1, x = p.x + nx * 8.5 * sd, z = p.z + nz * 8.5 * sd, y = hAt(x, z); M4 = new THREE.Matrix4().setPosition(x, y, z); jit = 1;
+        for (let k = 0; k < 3; k++) { const g = new THREE.TorusGeometry(0.5, 0.2, 6, 14); g.rotateX(Math.PI / 2); g.translate(0, 0.2 + k * 0.4, 0); push(g, k === 1 ? (i % 2 ? '#d8432c' : '#f2f2f2') : '#151515'); } addOb(x, z, 0.75); }
+      else if (i % 15 === 0) for (const sd of [-1, 1]) { const x = p.x + nx * 9 * sd, z = p.z + nz * 9 * sd, y = hAt(x, z); M4 = new THREE.Matrix4().makeRotationY(ya).setPosition(x, y, z); jit = 1;
+        box(0.1, 5, 0.1, 0, 2.5, 0, '#d8d8d8'); const fl = prismGeo(1.0, 1.6, 0.04); fl.rotateZ(-Math.PI / 2); fl.translate(0, 4.6, 0); push(fl, ['#d8432c', '#2f6db5', '#f2c230', '#3f9a5a'][(i / 15) % 4]); } } }
   for (const [x, y, z, yaw] of walls) { M4 = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z); jit = 0.85 + rnd() * 0.25; box(0.6, 1.0, 4.1, 0, 0.25, 0, '#8d887c'); box(0.5, 0.15, 4.1, 0, 0.8, 0, '#77736a');
     addOb(x + Math.sin(yaw) * 1, z + Math.cos(yaw) * 1, 0.5); addOb(x - Math.sin(yaw) * 1, z - Math.cos(yaw) * 1, 0.5); }
   const merge = (list, mat) => { if (!list.length) return; let n = 0; list.forEach(p => n += p.geo.attributes.position.count);
@@ -723,6 +784,9 @@ function buildBuildings() {
   merge(main, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 })); merge(win, WINMAT);
   // colliders around each footprint
   for (const b of BUILD) { if (b.style === 'lighthouse' || b.style === 'tower') { addOb(b.x, b.z, b.style === 'tower' ? 2.6 : 2.4); continue; }
+    if (b.style === 'arch') { for (const sx of [-1, 1]) addOb(b.x + sx * 9.5 * Math.cos(b.yaw), b.z - sx * 9.5 * Math.sin(b.yaw), 1.1); continue; }
+    if (b.style === 'tent') { addOb(b.x, b.z, 4.2); continue; }
+    if (b.style === 'ferris') { for (const sx of [-2.6, 2.6]) for (const sz of [-6, 6]) addOb(b.x + sx * Math.cos(b.yaw) + sz * Math.sin(b.yaw), b.z - sx * Math.sin(b.yaw) + sz * Math.cos(b.yaw), 0.8); addOb(b.x, b.z, 2.0); continue; }
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw), w = b.w + (b.style === 'stilt' ? 1 : 0.2), d = b.d + (b.style === 'stilt' ? 1 : 0.2), r = 0.9;
     const edgeP = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 1.5)); for (let k = 0; k <= n; k++) { const lx = lerp(ax, bx, k / n), lz = lerp(az, bz, k / n); addOb(b.x + lx * c + lz * s, b.z - lx * s + lz * c, r); } };
     edgeP(-w / 2, -d / 2, w / 2, -d / 2); edgeP(w / 2, -d / 2, w / 2, d / 2); edgeP(w / 2, d / 2, -w / 2, d / 2); edgeP(-w / 2, d / 2, -w / 2, -d / 2);
@@ -1373,6 +1437,7 @@ function frame() {
     acc += dt; let n = 0; while (acc > 1 / 240 && n < 24) { physStep(1 / 240, inp); acc -= 1 / 240; n++; } if (n >= 24) acc = 0;
     if (state.mode !== 'garage') {
       stepRace(dt); stepTracks(); netTick(dt);
+      if (car.contacts === 0) car.air = (car.air || 0) + dt; else { if (car.air > 0.6) flash('Big air!', car.air.toFixed(1) + ' seconds'); car.air = 0; }
       const sp = Math.abs(car.speed);
       if (car.contacts && (car.slip > 0.15 || (sp > 4 && [1, 2, 4, 5, 8].includes(car.surf)))) car.mesh.wheels.forEach(wh => { if (Math.random() > (car.surf === 2 || car.surf === 5 ? 0.6 : 0.3)) return;
         const p = _v[5].set(wh.sx * car.spec.tr / 2, -0.4, wh.sz * car.spec.wb / 2).applyQuaternion(car.q).add(car.pos); p.y = hAt(p.x, p.z) + 0.1;
@@ -1413,7 +1478,7 @@ pick(sel); renderer.compile(scene, camera);
 $('load').classList.add('hide'); $('garage').classList.remove('hide');
 frame();
 { const j = new URLSearchParams(location.search).get('join'); if (j) { $('lobby').classList.remove('hide'); $('lcode').value = j.toUpperCase(); lmsg('Type your name, then press Join.'); } }
-window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, get MAPID() { return MAPID; } };
+window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
 </script>
 </body>
 </html>
