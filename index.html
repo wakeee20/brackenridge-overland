@@ -131,7 +131,7 @@ button.go:hover{background:#ff9140}
 #msg small{display:block;font-size:22px;font-weight:600}
 #mini{position:absolute;left:16px;bottom:16px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(243,238,226,.35);box-shadow:0 4px 20px rgba(0,0,0,.4)}
 #terr{position:absolute;left:200px;bottom:22px;font-size:20px;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.7)}
-#terr small{display:block;font:14px Barlow,sans-serif}
+#terr small{display:block;font:14px Barlow,sans-serif;max-width:min(560px,60vw)}
 #help{position:absolute;right:22px;top:16px;font:14px Barlow,sans-serif;background:rgba(0,0,0,.35);padding:8px 12px;border-radius:8px;text-align:right}
 #help b{color:var(--acc)}
 #touch{position:fixed;inset:0;z-index:6;pointer-events:none}
@@ -142,7 +142,7 @@ button.go:hover{background:#ff9140}
 #tknob{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(243,238,226,.18);border:2px solid rgba(243,238,226,.5);display:grid;place-items:center;font-size:18px;pointer-events:none}
 .pedal{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));width:96px;height:130px;border-radius:18px;font-size:18px}
 #tg{right:calc(16px + env(safe-area-inset-right))}#tb{right:calc(124px + env(safe-area-inset-right));height:100px}
-#tside{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(50% - 150px);display:grid;gap:8px}
+#tside{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(50% - 210px);display:grid;gap:8px}
 #tside button{width:64px;height:52px;padding:0;font-size:14px;border-radius:12px}
 html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch #mini{bottom:auto;top:110px;width:130px;height:130px}html.touch #terr{left:20px;bottom:auto;top:250px}
 @media(max-width:760px){#spd{font-size:54px}#mini{width:120px;height:120px}#terr{left:146px}#help{display:none}#rpm{width:150px}}
@@ -154,13 +154,13 @@ html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch
   <div id="msg"></div>
   <canvas id="mini" width="340" height="340"></canvas>
   <div id="terr"></div>
-  <div id="help"><b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> handbrake<br><b>L</b> low range · <b>C</b> camera · <b>R</b> recover · <b>Esc</b> menu<br>Drag the mouse to look around · gamepad works</div>
+  <div id="help"><b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> handbrake<br><b>L</b> low range · <b>V</b> winch · <b>H</b> lights<br><b>C</b> camera · <b>R</b> recover · <b>Esc</b> menu · Drag the mouse to look around · gamepad works</div>
   <div id="speed"><div id="spd">0</div><div id="unit">km/h</div><div id="rpm"><i id="rpmi"></i></div><div id="gear"><span id="gnum">1</span><span id="ghi" class="on">HI</span><span id="glo">LO</span></div></div>
 </div>
 <div id="touch" class="hide">
   <div id="tsteer"><div id="ttrack"></div><div id="tknob">◀ ▶</div></div>
   <button id="tb" class="pedal">Brake</button><button id="tg" class="pedal go">Gas</button>
-  <div id="tside"><button id="thb">HB</button><button id="tlo">LO</button><button id="tcam">Cam</button><button id="trec">Reset</button><button id="tm">☰</button></div>
+  <div id="tside"><button id="thb">HB</button><button id="tlo">LO</button><button id="twinch">Winch</button><button id="tlights">Lights</button><button id="tcam">Cam</button><button id="trec">Reset</button><button id="tm">☰</button></div>
 </div>
 
 <style>
@@ -247,7 +247,7 @@ const STY = {
 };
 const TOD = {Dawn:{el:4,az:110,fog:0xc9c3bb,hemi:[0xd9c6b0,0x3a3428],sun:0xffc89a,si:2.2,exp:0.55},Morning:{el:22,az:130,fog:0xbfcbd3,hemi:[0xcfe0f0,0x40422e],sun:0xfff0dc,si:3.0,exp:0.5},
  Noon:{el:62,az:170,fog:0xb7c8d6,hemi:[0xd4e4f5,0x4a4a36],sun:0xffffff,si:3.4,exp:0.45},Golden:{el:7,az:250,fog:0xd8b896,hemi:[0xe7c9a6,0x3e3226],sun:0xffb070,si:2.8,exp:0.55}};
-let settings = {tod:null,units:'kmh',q:1,col:{},map:'valley',wx:1,snd:1,name:''};
+let settings = {tod:null,units:'kmh',q:1,col:{},map:'valley',wx:1,snd:1,name:'',lights:'auto'};
 try { Object.assign(settings, JSON.parse(localStorage.getItem('bo_set') || '{}')); } catch (e) {}
 const saveSet = () => { try { localStorage.setItem('bo_set', JSON.stringify(settings)); } catch (e) {} };
 let bests = {}; try { bests = JSON.parse(localStorage.getItem('bo_best') || '{}'); } catch (e) {}
@@ -264,7 +264,7 @@ const edge = (x, z, a) => a * sstep(390, 500, Math.max(Math.abs(x), Math.abs(z))
 /* ================= Maps ================= */
 // surface ids: 0 grass, 1 dirt track, 2 deep mud, 3 rock, 4 sand, 5 snow, 6 river gravel, 7 ice, 8 packed snow
 const SURF = [ {n:'Grass',mu:0.78,roll:0.035},{n:'Dirt track',mu:0.88,roll:0.022},{n:'Deep mud',mu:0.42,roll:0.14},{n:'Rock',mu:1.0,roll:0.015},
-  {n:'Sand',mu:0.6,roll:0.09},{n:'Deep snow',mu:0.36,roll:0.06},{n:'River gravel',mu:0.68,roll:0.04},{n:'Ice',mu:0.13,roll:0.01},{n:'Packed snow',mu:0.5,roll:0.03} ];
+  {n:'Sand',mu:0.6,roll:0.09},{n:'Deep snow',mu:0.36,roll:0.06},{n:'River gravel',mu:0.68,roll:0.04},{n:'Ice',mu:0.13,roll:0.01},{n:'Packed snow',mu:0.5,roll:0.03},{n:'Timber',mu:0.85,roll:0.02} ];
 const FROT = 0.3, FC = Math.cos(FROT), FS = Math.sin(FROT);
 const fieldUV = (x, z) => [(x * FC - z * FS) / 75, (x * FS + z * FC) / 55];
 const coastX = z => 170 + 40 * Math.sin(z / 110) + 12 * Math.sin(z / 37 + 2);
@@ -337,24 +337,24 @@ const MAPS = {
   classify(x,z,h,sl,tm,mm,rm,under){ if(under)return 4; if(rm>.35||sl>.7)return 3; if(h<3.6&&x>coastX(z)-95)return 4; if(mm>.4)return 2; if(tm>.35)return 1; return 0; },
   pal:[[.28,.36,.16],[.40,.31,.20],[.18,.13,.08],[.44,.42,.38],[.80,.72,.55],[.90,.92,.95],[.38,.36,.31],[.7,.82,.9],[.8,.82,.86]],
   veg:[{k:'pine',n:1400,on:{0:1},hue:[.3,.05],lum:[.12,.05]},{k:'bush',n:3000,on:{0:1,4:.12},hue:[.2,.07],lum:[.15,.06]},{k:'rock',n:900,on:{3:1,4:.04}},{k:'grass',n:26000,on:{0:1,4:.06},hue:[.18,.05],lum:[.22,.07]}]},
- park:{name:'Adventure Park',sub:'Jumps, a water course, rides',tod:'Noon',fog:0.8,water:0,
-  trails:[{name:'Jump Circuit',loop:1,pts:[[-200,200],[-60,232],[60,200],[120,120],[100,20],[20,-40],[-80,-20],[-180,40],[-232,120]]},
+ park:{name:'Pine Forest Park',sub:'Jumps, bridges, teeter-totter, water',tod:'Morning',fog:2.0,fogTint:0xa9b6a2,water:0,
+  trails:[{name:'Forest Circuit',loop:1,pts:[[-220,180],[-80,232],[60,200],[140,110],[120,0],[40,-60],[-80,-40],[-180,30],[-250,110]]},
           {name:'Water Course',loop:1,channel:1,pts:[[150,-100],[220,-40],[300,-80],[320,-180],[260,-262],[160,-280],[80,-220],[60,-140]]},
-          {name:'Mud and Rocks',pts:[[-250,-90],[-210,-180],[-150,-235],[-80,-280],[0,-250],[40,-170]]}],
-  feats:[{tr:0,t:0.06,k:'table',h:2.4},{tr:0,t:0.2,k:'gap',h:2.2},{tr:0,t:0.36,k:'whoops'},{tr:0,t:0.52,k:'kicker',h:1.6},{tr:0,t:0.67,k:'table',h:3.2},{tr:0,t:0.84,k:'whoops'},
+          {name:'Bridge Trail',pts:[[-40,-130],[30,-170],[110,-170],[180,-130],[250,-55],[320,10],[360,90]]}],
+  feats:[{tr:0,t:0.05,k:'table',h:2.4},{tr:0,t:0.16,k:'gap',h:2.2},{tr:0,t:0.46,k:'whoops'},{tr:0,t:0.66,k:'camber',h:2.6},{tr:0,t:0.88,k:'kicker',h:1.6},
          {tr:1,t:0.03,k:'kicker',h:1.5},{tr:1,t:0.55,k:'gap',h:1.8}],
-  villages:[], props:[{k:'stand',x:-125,z:264,yaw:Math.PI},{k:'ferris',x:-20,z:112,yaw:0.4},{k:'kiosk',x:-92,z:104,yaw:0.3},{k:'kiosk',x:-64,z:92,yaw:0.1},{k:'kiosk',x:5,z:72,yaw:-0.4},
-    {k:'tent',x:34,z:146,yaw:0},{k:'tent',x:-112,z:152,yaw:0},{k:'arch',x:-200,z:200,yaw:'trail0'},{k:'kiosk',x:196,z:-206,yaw:0},{k:'stand',x:118,z:-40,yaw:-2.2}],
-  mud:[[-210,-180,32],[-180,40,16]], rock:[[-80,-280,32],[30,-205,18]],
-  rivers:[], pond:[195,-170,30],
-  height(x,z,tm,mm,rm,cm){ let h=3+0.8*fbm(x*.01,z*.01,3)+20*gauss(x,z,-150,-235,42)+10*gauss(x,z,-300,300,80)+edge(x,z,60);
+  plats:[{tr:0,t:0.26,k:'logs'},{tr:0,t:0.36,k:'teeter'},{tr:0,t:0.565,k:'aframe'},{tr:0,t:0.765,k:'steps'},{tr:2,t:0.06,k:'logs'}],
+  villages:[], props:[{k:'arch',x:-220,z:180,yaw:'trail0'}],
+  mud:[[-210,-180,32],[-180,30,16],[30,-170,22]], rock:[[-80,-280,32],[300,-10,24]],
+  rivers:[], pond:[225,-215,22],
+  height(x,z,tm,mm,rm,cm){ let h=5+7*fbm(x*.004,z*.004,4)+4*fbm(x*.012,z*.012,3)+20*gauss(x,z,-150,-235,42)+edge(x,z,70);
     if(cm>0.05) h=lerp(h,WATER-0.6-0.3*Math.max(0,Math.sin(x*.05+z*.03)),sstep(0.12,0.55,cm));
-    const pd=Math.hypot(x-195,z+170); h=lerp(h,WATER-1.8,1-sstep(20,34,pd));
-    return h+featH(x,z); },
+    const pd=Math.hypot(x-225,z+215); h=lerp(h,WATER-1.6,1-sstep(14,24,pd));
+    return h+featH(x,z)+0.8*fbm(x*.06,z*.06,2)*(1-tm); },
   classify(x,z,h,sl,tm,mm,rm,under){ if(under)return 6; if(featH(x,z)>0.06)return 1; if(rm>.35||sl>1.0)return 3; if(mm>.4)return 2; if(tm>.3)return 1; return 0; },
-  tint(x,z,c){ const f=featH(x,z); if(f>0.06) return [.58,.33,.2].map(q=>q*(0.9+0.12*Math.min(1,f/3))); return c; },
-  pal:[[.2,.4,.13],[.47,.33,.21],[.18,.13,.08],[.44,.42,.38],[.62,.55,.42],[.90,.92,.95],[.42,.42,.40],[.7,.82,.9],[.8,.82,.86]],
-  veg:[{k:'broad',n:900,on:{0:1},hue:[.24,.06],lum:[.16,.06]},{k:'bush',n:1200,on:{0:1},hue:[.24,.06],lum:[.14,.05]},{k:'rock',n:200,on:{3:1}},{k:'grass',n:14000,on:{0:1},hue:[.22,.05],lum:[.2,.06]}]},
+  tint(x,z,c){ const f=featH(x,z); if(f>0.06) return [.5,.34,.22].map(q=>q*(0.9+0.1*Math.min(1,f/3))); const n=fbm(x*.03+3,z*.03,2); return n>0.05?c.map((q,k)=>lerp(q,[.30,.23,.13][k],Math.min(1,(n-0.05)*3))):c; },
+  pal:[[.17,.25,.1],[.36,.27,.17],[.16,.11,.07],[.42,.41,.38],[.55,.48,.36],[.90,.92,.95],[.40,.39,.36],[.7,.82,.9],[.8,.82,.86]],
+  veg:[{k:'pine',n:9500,on:{0:1},dense:1,hue:[.31,.04],lum:[.1,.05]},{k:'bush',n:3500,on:{0:1},hue:[.27,.06],lum:[.11,.05]},{k:'rock',n:500,on:{3:1,0:.02}},{k:'grass',n:9000,on:{0:1},hue:[.25,.05],lum:[.14,.05]}]},
  alpine:{name:'Frozen Pass',sub:'Snow, a frozen lake, cabins',tod:'Morning',fog:1.3,fogTint:0xdfe6ee,water:0,ice:true,weather:'snow',
   trails:[{name:'Mountain Loop',loop:1,pts:[[-300,-200],[-150,-290],[20,-260],[170,-180],[255,-20],[225,150],[120,250],[-40,260],[-200,200],[-290,60],[-330,-80]]},
           {name:'Lake Crossing',pts:[[60,-80],[150,-20],[235,60],[300,150],[340,240]]},
@@ -368,13 +368,45 @@ const MAPS = {
   pal:[[.32,.38,.26],[.6,.58,.55],[.85,.88,.93],[.32,.32,.34],[.6,.58,.55],[.92,.95,.99],[.5,.5,.52],[.74,.86,.94],[.8,.83,.88]],
   veg:[{k:'pine',n:5200,on:{5:1},snowy:1,hue:[.36,.05],lum:[.1,.05]},{k:'rock',n:1200,on:{3:1,5:.04}}]}
 };
-let MAP, MAPID, WATER, HASWATER, ICE, FEATS = [];
+let MAP, MAPID, WATER, HASWATER, ICE, FEATS = [], PLAT = [];
+function platTop(p, x, z) { const dx = x - p.x, dz = z - p.z, u = dx * p.s + dz * p.c, v = dx * p.c - dz * p.s; if (Math.abs(v) > p.w / 2) return null;
+  if (p.k === 'log') { if (Math.abs(u) > p.r * 0.98) return null; const q = Math.sqrt(p.r * p.r - u * u), d = clamp(-u / Math.max(q, 0.05), -3, 3), l = Math.hypot(d, 1); return { h: p.y + p.r + q, nx: -d * p.s / l, ny: 1 / l, nz: -d * p.c / l, u }; }
+  if (Math.abs(u) > p.len / 2) return null; const t = Math.tan(p.pitch), l = Math.hypot(t, 1); return { h: p.y + u * t, nx: -t * p.s / l, ny: 1 / l, nz: -t * p.c / l, u }; }
+const gHit = { p: null, u: 0 };
+function gAt(x, z, refY, out) { let h = hAt(x, z); nAt(x, z, out); gHit.p = null;
+  for (const p of PLAT) { const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz > p.R2) continue; const r = platTop(p, x, z); if (!r || r.h <= h || r.h > refY + 0.35) continue; h = r.h; out.set(r.nx, r.ny, r.nz); gHit.p = p; gHit.u = r.u; }
+  return h; }
+function addPlat(o) { o.s = Math.sin(o.yaw); o.c = Math.cos(o.yaw); o.R2 = (Math.hypot((o.len || 1) / 2, o.w / 2) + 1) ** 2; PLAT.push(o); return o; }
+function placePlatforms() {
+  PLAT = []; if (!MAP.plats && !TRAILS.some(t => t.channel)) return;
+  const at = (tr, t) => { const P = TRAILS[tr].pts, L = P.length, i = Math.floor(t * L), a = P[Math.max(0, i - 4)], b = P[Math.min(L - 1, i + 4)]; return { x: P[i].x, z: P[i].z, yaw: Math.atan2(b.x - a.x, b.z - a.z) }; };
+  const fl = (x, z, yaw, len, w, y) => flatten({ x, z, yaw, w, d: len, rad: Math.hypot(w, len) / 2, y });
+  for (const f of MAP.plats || []) { const { x, z, yaw } = at(f.tr, f.t), s = Math.sin(yaw), c = Math.cos(yaw), g = hAt(x, z);
+    if (f.k === 'teeter') { fl(x, z, yaw, 16, 7, g); const ph = 1.1, len = 12, mx = Math.atan(ph / (len / 2)); addPlat({ k: 'teeter', x, z, yaw, len, w: 3.6, y: g + ph, pitch: mx, max: mx, av: 0, tau: 0, I: 3800, base: g }); }
+    if (f.k === 'aframe') { fl(x, z, yaw, 28, 8, g); const hgt = 2.2; addPlat({ k: 'plank', x: x - s * 7, z: z - c * 7, yaw, len: 10.2, w: 4.2, y: g + hgt / 2, pitch: Math.atan(hgt / 10), base: g, wood: 1 });
+      addPlat({ k: 'plank', x, z, yaw, len: 4, w: 4.2, y: g + hgt, pitch: 0, base: g, wood: 1 }); addPlat({ k: 'plank', x: x + s * 7, z: z + c * 7, yaw, len: 10.2, w: 4.2, y: g + hgt / 2, pitch: -Math.atan(hgt / 10), base: g, wood: 1 }); }
+    if (f.k === 'logs') { fl(x, z, yaw, 20, 9, g); for (let k = -2; k <= 2; k++) addPlat({ k: 'log', x: x + s * k * 3.4, z: z + c * k * 3.4, yaw, r: 0.24 + (k & 1) * 0.06, w: 7.5, y: g, len: 1 }); }
+    if (f.k === 'steps') { fl(x, z, yaw, 20, 8, g); [0.35, 0.7, 1.05, 0.7, 0.35].forEach((hh, k) => addPlat({ k: 'box', x: x + s * (k - 2) * 3, z: z + c * (k - 2) * 3, yaw, len: 3, w: 6, y: g + hh, pitch: 0, base: g, wood: 1 })); }
+  }
+  // bridges where a non-channel trail crosses the water channel
+  TRAILS.forEach(t => { if (t.channel) return; const P = t.pts; let run = null;
+    const finish = (i0, i1) => { const a = P[Math.max(0, i0 - 3)], b = P[Math.min(P.length - 1, i1 + 3)], yaw = Math.atan2(b.x - a.x, b.z - a.z), s = Math.sin(yaw), c = Math.cos(yaw);
+      const span = Math.hypot(b.x - a.x, b.z - a.z) + 2, cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, ha = hAt(cx - s * span / 2, cz - c * span / 2), hb = hAt(cx + s * span / 2, cz + c * span / 2), dy = Math.max(ha, hb, WATER + 2.6) + 0.35;
+      addPlat({ k: 'plank', x: cx, z: cz, yaw, len: span, w: 4.6, y: dy, pitch: 0, base: WATER - 0.6, wood: 1, bridge: 1 });
+      for (const [sg, hg] of [[-1, ha], [1, hb]]) { let L = 6, g = 0; for (let it = 0; it < 4; it++) { g = hAt(cx + s * sg * (span / 2 + L), cz + c * sg * (span / 2 + L)); L = clamp(Math.abs(dy - g) / 0.16, 6, 28); }
+        const mx = cx + s * sg * (span / 2 + L / 2), mz = cz + c * sg * (span / 2 + L / 2); g = hAt(cx + s * sg * (span / 2 + L), cz + c * sg * (span / 2 + L));
+        flatten({ x: cx + s * sg * (span / 2 + L + 2), z: cz + c * sg * (span / 2 + L + 2), yaw, w: 6, d: 5, rad: 4, y: g });
+        addPlat({ k: 'plank', x: mx, z: mz, yaw, len: L + 0.2, w: 4.6, y: (dy + g) / 2, pitch: Math.atan((g - dy) / L) * sg * -1 * -1 * (sg > 0 ? 1 : -1) * (sg > 0 ? -1 : -1) * -1, base: Math.min(g, hg), wood: 1, rampOf: sg });
+        const pl = PLAT[PLAT.length - 1]; pl.pitch = sg > 0 ? Math.atan((g - dy) / L) : Math.atan((dy - g) / L); } };
+    for (let i = 0; i < P.length; i++) { const w = MASK.at(3, P[i].x, P[i].z) > 0.12; if (w && !run) run = [i, i]; else if (w) run[1] = i; else if (run) { finish(run[0], run[1]); run = null; } } if (run) finish(run[0], run[1]); });
+}
 function featH(x, z) { let t = 0; for (const f of FEATS) { const dx = x - f.x, dz = z - f.z; if (dx * dx + dz * dz > f.r2) continue;
     const u = dx * f.s + dz * f.c, v = Math.abs(dx * f.c - dz * f.s), side = 1 - sstep(f.w / 2, f.w / 2 + 2.5, v); if (side <= 0) continue; let h = 0;
     if (f.k === 'kicker' || f.k === 'gap') { if (u >= -10 && u <= 0) h = f.h * Math.pow((u + 10) / 10, 1.4); else if (u > 0 && u < 1) h = f.h * (1 - u);
       if (f.k === 'gap') { const g = 13, hl = f.h * 0.9; if (u > g - 2 && u <= g) h = Math.max(h, hl * (u - g + 2) / 2); else if (u > g && u < g + 14) h = Math.max(h, hl * Math.pow(1 - (u - g) / 14, 1.2)); } }
     else if (f.k === 'table') { if (u >= -10 && u < 0) h = f.h * (u + 10) / 10; else if (u >= 0 && u <= 10) h = f.h; else if (u > 10 && u < 22) h = f.h * (1 - (u - 10) / 12); }
     else if (f.k === 'whoops') { if (u >= 0 && u <= 33) h = 0.7 * (0.5 - 0.5 * Math.cos(2 * Math.PI * u / 5.5)); }
+    else if (f.k === 'camber') { if (u >= -6 && u <= 34) { const sv = dx * f.c - dz * f.s, ramp = sstep(-6, 2, u) * (1 - sstep(26, 34, u)); h = f.h * clamp((sv + 6) / 12, 0, 1) * ramp; } }
     t += h * side; } return t; }
 /* ================= Terrain data ================= */
 const S = 1000, N = 450, D = S / N;
@@ -406,7 +438,7 @@ function buildMasks() {
   const line = (pts, w, close) => { g.lineWidth = w * k; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); pts.forEach((p, n) => { const [a, b] = P(p.x, p.z); n ? g.lineTo(a, b) : g.moveTo(a, b); }); if (close) g.closePath(); g.stroke(); };
   g.strokeStyle = '#f00'; TRAILS.forEach(t => line(t.pts, 7.5, t.loop));
   FEATS = []; for (const f of MAP.feats || []) { const t = TRAILS[f.tr], L = t.pts.length, i = Math.floor(f.t * L), a = t.pts[Math.max(0, i - 4)], b = t.pts[Math.min(L - 1, i + 4)], p = t.pts[i], yaw = Math.atan2(b.x - a.x, b.z - a.z);
-    FEATS.push({ ...f, x: p.x, z: p.z, s: Math.sin(yaw), c: Math.cos(yaw), w: f.k === 'whoops' ? 9 : 9, r2: 42 * 42 }); }
+    FEATS.push({ ...f, x: p.x, z: p.z, s: Math.sin(yaw), c: Math.cos(yaw), w: f.k === 'camber' ? 12 : 9, r2: 42 * 42 }); }
   g.fillStyle = '#f00';
   for (const v of MAP.villages || []) { let best = null, bd = 1e9; for (const p of allPts) { const d = Math.hypot(p.x - v.x, p.z - v.z); if (d < bd) { bd = d; best = p; } }
     if (best && bd > 5) line([{ x: v.x, z: v.z }, best], 6, false); const [a, b] = P(v.x, v.z); g.beginPath(); g.arc(a, b, Math.min(14, v.r * 0.3) * k, 0, 7); g.fill(); }
@@ -481,7 +513,7 @@ function buildHeights() {
     if (MAP.lake) { const [cx, cz, r] = MAP.lake, d = Math.hypot(x - cx, z - cz) - r * (1 + 0.18 * fbm(x * .01, z * .01, 2)); const b = 1 - sstep(-25, 0, d); if (b > 0) h = lerp(h, Math.min(h, WATER - 2), b); }
     H[j * W + i] = h;
   }
-  placeSites();
+  placeSites(); placePlatforms();
   const under = new Uint8Array(W * W); for (let n = 0; n < W * W; n++) { under[n] = HASWATER && H[n] < WATER + 0.12 ? 1 : 0; if (ICE) H[n] = Math.max(H[n], WATER); }
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
     const x = -S / 2 + i * D, z = -S / 2 + j * D, n = j * W + i, h = H[n];
@@ -593,7 +625,7 @@ function buildTerrain() {
 }
 
 const OB = new Map();
-function addOb(x, z, r) { const k = Math.floor(x / 10) + ',' + Math.floor(z / 10); (OB.get(k) || OB.set(k, []).get(k)).push({ x, z, r }); }
+function addOb(x, z, r, y0, y1) { const k = Math.floor(x / 10) + ',' + Math.floor(z / 10); (OB.get(k) || OB.set(k, []).get(k)).push({ x, z, r, y0, y1 }); }
 function mergeGeos(gs) { let total = 0; gs = gs.map(g => g.index ? g.toNonIndexed() : g); gs.forEach(g => total += g.attributes.position.count);
   const p = new Float32Array(total * 3), nn = new Float32Array(total * 3); let o = 0; gs.forEach(g => { if (!g.attributes.normal) g.computeVertexNormals(); p.set(g.attributes.position.array, o * 3); nn.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; });
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(p, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); return out; }
@@ -636,10 +668,11 @@ function buildNature() {
       if (!def.rock && !isGrass && MASK.at(1, x, z) > 0.2) continue;
       const vi = vIdx(x, z); if (SITE[vi] || FT[vi]) continue;
       if (!isGrass && BUILD.some(b => Math.hypot(b.x - x, b.z - z) < b.rad + (def.rock ? 2 : 4))) continue;
-      if (!def.rock) { const dens = fbm(x * 0.008 + sp.k.length, z * 0.008, 3); if (dens < -0.15 + rnd() * 0.3) continue; }
+      if (!def.rock && !sp.dense) { const dens = fbm(x * 0.008 + sp.k.length, z * 0.008, 3); if (dens < -0.15 + rnd() * 0.3) continue; }
+      if (!isGrass && PLAT.some(p => (x - p.x) ** 2 + (z - p.z) ** 2 < p.R2 + 30)) continue;
       if (!isGrass && starts.some(st => Math.hypot(x - st[0], z - st[1]) < 30)) continue;
       if (sp.hi && sp.k === 'pine' && MAPID === 'valley' && h < sp.hi && fbm(x * .008, z * .008, 3) < 0.3) continue;
-      const s = def.rock ? 0.4 + rnd() * rnd() * 2.4 * (sp.red ? 1.4 : 1) : (0.7 + rnd() * 0.7) * (sp.big || 1);
+      const s = def.rock ? 0.4 + rnd() * rnd() * 2.4 * (sp.red ? 1.4 : 1) : (0.7 + rnd() * 0.7) * (sp.big || 1) * (sp.dense ? 1.3 : 1);
       arr.push([x, h, z, s, rnd() * 6.28]);
     }
     if (!arr.length) continue;
@@ -766,9 +799,32 @@ function buildBuildings() {
       const h1 = hAt(x - Math.sin(yaw) * 2, z - Math.cos(yaw) * 2), h2 = hAt(x + Math.sin(yaw) * 2, z + Math.cos(yaw) * 2); if (Math.abs(h1 - h2) > 1.6 || (HASWATER && Math.min(h1, h2) < WATER + 0.5)) continue;
       walls.push([x, (h1 + h2) / 2, z, yaw]); }
   }
+  const woods = ['#8a6a46', '#7c5e3c', '#94744e'];
+  for (const p of PLAT) {
+    if (p.k === 'log') { M4 = new THREE.Matrix4().makeRotationY(p.yaw).setPosition(p.x, p.y + p.r, p.z); jit = 0.9 + rnd() * 0.2; const g = new THREE.CylinderGeometry(p.r, p.r * 1.05, p.w, 10); g.rotateZ(Math.PI / 2); push(g, '#5a4630');
+      for (const sx of [-1, 1]) { const e = new THREE.CircleGeometry(p.r * 0.95, 10); e.rotateY(sx * Math.PI / 2); e.translate(sx * (p.w / 2 + 0.01), 0, 0); push(e, '#b89a6a'); } continue; }
+    if (p.k === 'teeter') { M4 = new THREE.Matrix4().makeRotationY(p.yaw).setPosition(p.x, p.base, p.z); jit = 1;
+      for (const sx of [-1, 1]) { const g = prismGeo(1.6, p.y - p.base, 0.3); g.rotateY(Math.PI / 2); g.translate(sx * (p.w / 2 + 0.3), 0, 0); push(g, '#5a4630'); }
+      { const g = new THREE.CylinderGeometry(0.14, 0.14, p.w + 0.9, 10); g.rotateZ(Math.PI / 2); g.translate(0, p.y - p.base - 0.15, 0); push(g, '#3a3a3a'); }
+      const grp = new THREE.Group(), wm = new THREE.MeshStandardMaterial({ color: 0x8a6a46, roughness: 0.85 }), wm2 = new THREE.MeshStandardMaterial({ color: 0x6f5235, roughness: 0.9 });
+      const n = Math.ceil(p.len / 0.32); for (let k = 0; k < n; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.1, 0.29), k % 2 ? wm : wm2); b.position.set(0, -0.05, -p.len / 2 + (k + 0.5) * p.len / n); b.castShadow = b.receiveShadow = true; grp.add(b); }
+      for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, p.len), wm2); b.position.set(sx * (p.w / 2 - 0.25), -0.24, 0); b.castShadow = true; grp.add(b); }
+      grp.rotation.order = 'YXZ'; grp.position.set(p.x, p.y, p.z); world.add(grp); p.mesh = grp; continue; }
+    jit = 0.92 + rnd() * 0.16;
+    M4 = new THREE.Matrix4().makeRotationY(p.yaw).multiply(new THREE.Matrix4().makeRotationX(-p.pitch)).setPosition(p.x, p.y, p.z);
+    const n = Math.max(2, Math.ceil(p.len / 0.32)); for (let k = 0; k < n; k++) box(p.w, 0.12, p.len / n - 0.02, 0, -0.06, -p.len / 2 + (k + 0.5) * p.len / n, woods[k % 3]);
+    if (p.k === 'box') { const hh = p.y - p.base; box(p.w - 0.1, hh, p.len - 0.1, 0, -hh / 2 - 0.06, 0, '#5e4329'); continue; }
+    for (const sx of [-1, 1]) box(0.22, 0.35, p.len, sx * (p.w / 2 - 0.3), -0.3, 0, '#5e4329');
+    const t = Math.tan(p.pitch), ny = Math.max(1, Math.round(p.len / 3));
+    for (let k = 0; k <= ny; k++) { const u = -p.len / 2 + k * p.len / ny, top = p.y + u * t, wx = p.x + u * p.s, wz = p.z + u * p.c, hh = top - 0.45 - p.base; if (hh < 0.2) continue;
+      for (const sx of [-1, 1]) { const gx = wx + sx * (p.w / 2 - 0.3) * p.c, gz = wz - sx * (p.w / 2 - 0.3) * p.s; const g = new THREE.BoxGeometry(0.28, hh, 0.28); g.translate(gx, p.base + hh / 2, gz); const keep = M4; M4 = new THREE.Matrix4(); push(g, '#4e3822'); M4 = keep; } }
+    if (p.bridge || p.rampOf) { for (const sx of [-1, 1]) { box(0.12, 0.12, p.len, sx * (p.w / 2 - 0.06), 1.0, 0, '#5e4329'); box(0.1, 0.1, p.len, sx * (p.w / 2 - 0.06), 0.5, 0, '#5e4329');
+        const np = Math.max(1, Math.round(p.len / 2)); for (let k = 0; k <= np; k++) { const u = -p.len / 2 + k * p.len / np; box(0.14, 1.1, 0.14, sx * (p.w / 2 - 0.06), 0.5, u, '#4e3822');
+          addOb(p.x + u * p.s + sx * (p.w / 2 + 0.1) * p.c, p.z + u * p.c - sx * (p.w / 2 + 0.1) * p.s, 0.35, p.y + u * t - 1.2, p.y + u * t + 3); } } }
+  }
   if (MAPID === 'park') { const t = TRAILS[0], L = t.pts.length; seed = 4321;
     for (let i = 0; i < L; i += 3) { const a = t.pts[(i - 5 + L) % L], p = t.pts[i], b = t.pts[(i + 5) % L], ya = Math.atan2(p.x - a.x, p.z - a.z), yb = Math.atan2(b.x - p.x, b.z - p.z);
-      let turn = yb - ya; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI; if (FEATS.some(f => Math.hypot(f.x - p.x, f.z - p.z) < 30)) continue;
+      let turn = yb - ya; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI; if (FEATS.some(f => Math.hypot(f.x - p.x, f.z - p.z) < 30) || PLAT.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 26)) continue;
       const nx = Math.cos(ya), nz = -Math.sin(ya);
       if (Math.abs(turn) > 0.12) { const sd = turn > 0 ? 1 : -1, x = p.x + nx * 8.5 * sd, z = p.z + nz * 8.5 * sd, y = hAt(x, z); M4 = new THREE.Matrix4().setPosition(x, y, z); jit = 1;
         for (let k = 0; k < 3; k++) { const g = new THREE.TorusGeometry(0.5, 0.2, 6, 14); g.rotateX(Math.PI / 2); g.translate(0, 0.2 + k * 0.4, 0); push(g, k === 1 ? (i % 2 ? '#d8432c' : '#f2f2f2') : '#151515'); } addOb(x, z, 0.75); }
@@ -836,7 +892,7 @@ function buildModelVehicle(v, colHex) {
   for (const sx of [-1, 1]) for (const sz of [1, -1]) { const wg = new THREE.Group(), spin = makeWheel(v, MAT.steel, sx); wg.add(spin);
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(v.R * 0.52, v.R * 0.52, 0.03, 20).rotateZ(Math.PI / 2), MAT.disc); disc.position.x = -sx * 0.06; wg.add(disc);
     wg.position.set(sx * v.tr / 2, wcy, sz * v.wb / 2); g.add(wg); wheels.push({ g: wg, spin, sx, sz, front: sz > 0 }); }
-  const hl = new THREE.SpotLight(0xfff0d8, 0, 70, 0.55, 0.5, 1.4); hl.position.set(0, wcy + 0.6, 1.65); hl.target.position.set(0, wcy - 0.6, 14); g.add(hl, hl.target);
+  const hl = new THREE.SpotLight(0xfff0d8, 0, 85, 0.62, 0.45, 1.3); hl.position.set(0, wcy + 0.6, 1.65); hl.target.position.set(0, wcy - 0.6, 14); g.add(hl, hl.target);
   return { g, wheels, hl, paint, axles, W: v.tr + 0.1 };
 }
 function buildVehicle(v, colHex) {
@@ -972,7 +1028,7 @@ function buildVehicle(v, colHex) {
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.52, R * 0.52, 0.03, 20).rotateZ(Math.PI / 2), MAT.disc); disc.position.x = -sx * 0.06; wg.add(disc);
     wg.position.set(sx * v.tr / 2, wcy, sz * v.wb / 2); g.add(wg); wheels.push({ g: wg, spin, sx, sz, front: sz > 0 });
   }
-  const hl = new THREE.SpotLight(0xfff0d8, 0, 70, 0.55, 0.5, 1.4); hl.position.set(0, lightY, zF); hl.target.position.set(0, lightY - 1.2, zF + 12); g.add(hl, hl.target);
+  const hl = new THREE.SpotLight(0xfff0d8, 0, 85, 0.62, 0.45, 1.3); hl.position.set(0, lightY, zF); hl.target.position.set(0, lightY - 1.4, zF + 14); g.add(hl, hl.target);
   g.traverse(o => { if (o.isMesh && o.material !== MAT.well) o.castShadow = true; });
   return { g, wheels, hl, paint, axles, W };
 }
@@ -1003,12 +1059,12 @@ function setupCar(v) {
   car.I.set(v.mass / 12 * (Ht * Ht + L * L) * 0.9, v.mass / 12 * (Wd * Wd + L * L), v.mass / 12 * (Wd * Wd + Ht * Ht) * 0.8);
   car.rest = v.trav + 0.12; car.mountY = -(v.yOff) + v.trav * 0.5 + 0.1;
   const mw = v.mass / 4, f = 1.45; car.k = mw * (2 * Math.PI * f) ** 2; car.c = 2 * 0.42 * Math.sqrt(car.k * mw);
-  car.stalled = false; car.low = false; car.gear = 1; car.shiftT = 0;
+  car.stalled = false; car.low = false; car.gear = 1; car.shiftT = 0; car.winch = null; car.intake = 0;
 }
 function placeCar(x, z, yaw) {
   const v = car.spec, h = hAt(x, z); car.pos.set(x, h + v.R + v.cl + 0.6, z); car.vel.set(0, 0, 0); car.w.set(0, 0, 0);
   const n = nAt(x, z, new THREE.Vector3()); const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); const qn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
-  car.q.copy(qn).multiply(qy); car.stalled = false; trackReset();
+  car.q.copy(qn).multiply(qy); car.stalled = false; car.winch = null; car.intake = 0; trackReset();
 }
 const _v = [...Array(16)].map(() => new THREE.Vector3()), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
 function physStep(dt, inp) {
@@ -1019,6 +1075,7 @@ function physStep(dt, inp) {
   const lowF = car.low ? 2.6 : 1, vmax = v.vmax / 3.6 / (car.low ? 2.8 : 1), P = v.kw * 1000;
   let thr = inp.thr, brk = inp.brk, rev = false;
   if (brk > 0.1 && vlongCar < 0.8 && thr < 0.1) { rev = true; thr = brk * 0.6; brk = 0; }
+  car.brkIn = brk; car.rev = rev;
   if (car.stalled) thr = 0;
   const vabs = Math.abs(vlongCar), maxF = m * g * (v.ev ? 0.95 : 0.75) * lowF;
   let drive = thr * Math.min(maxF, P * (v.ev ? 1 : 0.85) / Math.max(vabs, 2.5) * lowF);
@@ -1032,7 +1089,7 @@ function physStep(dt, inp) {
   car.mesh.wheels.forEach((wh, n) => {
     const r = _v[5].set(wh.sx * v.tr / 2, car.mountY, wh.sz * v.wb / 2).applyQuaternion(car.q);
     const mp = _v[6].copy(car.pos).add(r);
-    const gh = hAt(mp.x, mp.z), nrm = nAt(mp.x, mp.z, _v[7]);
+    const gh = gAt(mp.x, mp.z, mp.y, _v[7]), nrm = _v[7], hp = gHit.p, hu = gHit.u;
     const upDot = Math.max(0.3, up.dot(nrm)), distAlong = (mp.y - gh) * nrm.y / upDot;
     const comp = car.rest + v.R - distAlong; car.comp[n] = comp;
     wh.len = clamp(distAlong - v.R, 0, car.rest);
@@ -1042,7 +1099,8 @@ function physStep(dt, inp) {
     let Fz = car.k * Math.min(comp, car.rest + 0.05) - car.c * vn;
     if (comp > car.rest) Fz += (comp - car.rest) * car.k * 8 - vn * car.c * 2;
     Fz = Math.max(0, Fz);
-    const st = surfAt(cp.x, cp.z), sf = SURF[st]; surfSum[st]++;
+    if (hp && hp.k === 'teeter') hp.tau -= Fz * nrm.y * hu;
+    const st = hp ? 9 : surfAt(cp.x, cp.z), sf = SURF[st]; surfSum[st]++;
     let mu = sf.mu * v.grip * (st === 2 || st === 4 || st === 5 ? v.mud : 1), roll = sf.roll; if (st === 2) roll *= 2 - v.mud;
     if (HASWATER && !ICE) { const wdepth = WATER - cp.y; if (wdepth > 0) { mu *= 0.85; roll += Math.min(0.12, wdepth * 0.12); } }
     if (MAP.weather === 'rain' && settings.wx && (st === 0 || st === 1 || st === 3)) mu *= 0.88;
@@ -1068,22 +1126,33 @@ function physStep(dt, inp) {
   const { L, W: Wd } = car.dims;
   for (const sx of [-1, 1]) for (const sy of [-0.2, 1.3]) for (const sz of [-1, 0, 1]) {
     const r = _v[5].set(sx * Wd / 2, car.mountY - 0.05 + sy, sz * L / 2).applyQuaternion(car.q), p = _v[6].copy(car.pos).add(r);
-    const pen = hAt(p.x, p.z) - p.y; if (pen <= 0) continue;
-    const nrm = nAt(p.x, p.z, _v[7]), pv = _v[10].copy(car.w).cross(r).add(car.vel), vn = pv.dot(nrm);
+    const pen = gAt(p.x, p.z, p.y + 0.6, _v[7]) - p.y; if (pen <= 0) continue;
+    const nrm = _v[7], pv = _v[10].copy(car.w).cross(r).add(car.vel), vn = pv.dot(nrm);
     const fn = Math.max(0, pen * m * 120 - vn * m * 6), vt = _v[11].copy(pv).addScaledVector(nrm, -vn);
     const f = _v[13].copy(nrm).multiplyScalar(fn).addScaledVector(vt, -Math.min(fn * 0.6, vt.length() * m * 3) / Math.max(vt.length(), 1e-3));
     F.add(f); T.add(_v[14].crossVectors(r, f));
   }
-  car.inWater = 0;
+  car.inWater = 0; car.bow = null;
   if (HASWATER && !ICE) { const depth = WATER - (car.pos.y - 0.3); car.inWater = Math.max(0, depth);
-    if (depth > 0) { F.addScaledVector(car.vel, -m * 0.55 * Math.min(depth, 1.5)); F.y += Math.min(depth, 1.4) * m * g * 0.35; car.w.multiplyScalar(1 - dt * 1.2);
-      if (WATER - hAt(car.pos.x, car.pos.z) > v.wade + v.cl + 0.25 && !car.stalled) { car.stalled = true; flash('Engine flooded!', 'Press R to recover'); } } }
+    if (depth > 0) {
+      const fp = _v[5].copy(fwd).multiplyScalar(v.wb / 2 + 0.6).add(car.pos), wd = Math.max(0, WATER - gAt(fp.x, fp.z, fp.y + 1, _v[6])), s = vlongCar, sp = car.vel.length(), dd = Math.min(wd, 1.2);
+      F.addScaledVector(car.vel, -m * 0.25 * dd - 700 * (v.tr + 0.3) * dd * sp); F.y += Math.min(depth, 1.4) * m * g * 0.35; car.w.multiplyScalar(1 - dt * 1.2);
+      const kd = Math.min(1, wd / 0.4), help = s > 0 ? 0.22 * Math.exp(-(((s - 2.0) / 0.9) ** 2)) * kd : 0, surge = Math.abs(s) > 3.0 ? 0.1 * Math.pow(Math.abs(s) - 3.0, 1.4) * Math.min(1, wd / 0.3) : 0;
+      const lim = v.wade + v.cl + 0.25, eff = Math.max(0, wd - help + surge); car.bow = { wd, help, surge, eff, lim, s };
+      if (eff > lim) car.intake = (car.intake || 0) + (eff - lim) * dt * 5; else car.intake = Math.max(0, (car.intake || 0) - dt * 0.3);
+      if (car.intake > 0.2 && !car.stalled) { car.stalled = true; flash('Engine flooded!', 'Water got into the air intake. Press R to recover'); } } }
+  // winch
+  if (car.winch) { const W2 = car.winch, hk = _v[5].set(0, car.mountY + 0.15, v.wb / 2 + 0.75).applyQuaternion(car.q).add(car.pos), d = _v[6].set(W2.x - hk.x, W2.y - hk.y, W2.z - hk.z), dist = d.length();
+    W2.len = Math.max(3.5, W2.len - 0.9 * dt); W2.hook = hk.clone();
+    if (dist > W2.len) { const f = Math.min(42000, (dist - W2.len) * 80000), fv = _v[13].copy(d).multiplyScalar(f / dist); F.add(fv); T.add(_v[14].crossVectors(_v[9].subVectors(hk, car.pos), fv)); W2.load = f; } else W2.load = 0;
+    if (dist < 4.2) { car.winch = null; flash('Winch released', 'You made it out'); } }
+  for (const p of PLAT) if (p.k === 'teeter') { p.av += (p.tau / p.I - p.av * 3) * dt; p.pitch += p.av * dt; if (p.pitch > p.max) { p.pitch = p.max; if (p.av > 0) p.av *= -0.15; } if (p.pitch < -p.max) { p.pitch = -p.max; if (p.av < 0) p.av *= -0.15; } p.tau = 0; }
   for (const sz of [-0.38, 0.38]) { const p = _v[5].copy(fwd).multiplyScalar(sz * L).add(car.pos), R = Wd * 0.5;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const list = OB.get((Math.floor(p.x / 10) + a) + ',' + (Math.floor(p.z / 10) + b)); if (!list) continue;
-      for (const o of list) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), md = R + o.r; if (d >= md || d < 1e-4) continue;
+      for (const o of list) { if (o.y0 !== undefined && (car.pos.y < o.y0 || car.pos.y > o.y1)) continue; const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), md = R + o.r; if (d >= md || d < 1e-4) continue;
         const nx = dx / d, nz = dz / d, pen = md - d; car.pos.x += nx * pen; car.pos.z += nz * pen; const vn = car.vel.x * nx + car.vel.z * nz;
         if (vn < 0) { car.vel.x -= nx * vn * 1.3; car.vel.z -= nz * vn * 1.3; car.w.multiplyScalar(0.7); if (vn < -4) bump(-vn); } } } }
-  for (const rp of REMOTES.values()) { if (!rp.mesh || !rp.mesh.g.visible || !rp.cpos || !rp.fwd) continue;
+  for (const rp of [...REMOTES.values(), ...NPCS]) { if (!rp.mesh || !rp.mesh.g.visible || !rp.cpos || !rp.fwd) continue;
     for (const s1 of [-0.3, 0.3]) for (const s2 of [-0.32, 0.32]) { const p = _v[5].copy(fwd).multiplyScalar(s1 * L).add(car.pos), ox = rp.cpos.x + rp.fwd.x * s2 * L, oz = rp.cpos.z + rp.fwd.z * s2 * L;
       const dx = p.x - ox, dz = p.z - oz, d = Math.hypot(dx, dz), md = 1.9; if (d >= md || d < 1e-4 || Math.abs(rp.cpos.y - car.pos.y) > 2.5) continue;
       const nx = dx / d, nz = dz / d; car.pos.x += nx * (md - d) * 0.5; car.pos.z += nz * (md - d) * 0.5; const vn = car.vel.x * nx + car.vel.z * nz; if (vn < 0) { car.vel.x -= nx * vn * 1.1; car.vel.z -= nz * vn * 1.1; if (vn < -3) bump(-vn); } } }
@@ -1185,7 +1254,7 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); keys[e.code] = true; if (loading) return;
   if (state.mode === 'garage') { if (e.code === 'ArrowDown' || e.code === 'ArrowRight') pick((sel + 1) % VEH.length); if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') pick((sel + VEH.length - 1) % VEH.length); return; }
   if (e.code === 'Escape') togglePause(); if (paused) return;
-  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); });
+  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV') toggleWinch(); });
 addEventListener('keyup', e => keys[e.code] = false);
 let drag = null; const orbit = { yaw: 0, pitch: 0, t: 0 };
 canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
@@ -1200,6 +1269,7 @@ const touch = { steer: 0, g: 0, b: 0, hb: 0 };
   const end = e => { if (e.pointerId !== sid) return; sid = null; touch.steer = 0; knob.style.transform = ''; }; pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
   for (const [id, k] of [['tg', 'g'], ['tb', 'b'], ['thb', 'hb']]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); touch[k] = 1; b.classList.add('on'); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { touch[k] = 0; b.classList.remove('on'); }); }
+  $('tlights').addEventListener('click', () => cycleLights()); $('twinch').addEventListener('click', () => toggleWinch());
   $('tlo').addEventListener('click', () => toggleLow()); $('tm').addEventListener('click', () => togglePause()); $('tcam').addEventListener('click', () => camMode = (camMode + 1) % 3); $('trec').addEventListener('click', () => recover()); }
 if (isTouch) { document.documentElement.classList.add('touch'); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault(), { passive: false }); }
 const gpPrev = {};
@@ -1211,6 +1281,15 @@ function readInput() {
     const edgeB = (i, fn) => { const p = !!gp.buttons[i]?.pressed; if (p && !gpPrev[i]) fn(); gpPrev[i] = p; }; edgeB(3, recover); edgeB(2, toggleLow); edgeB(9, togglePause); edgeB(5, () => camMode = (camMode + 1) % 3); }
   return { thr, brk, steer, hb };
 }
+function cycleLights() { settings.lights = { auto: 'on', on: 'off', off: 'auto' }[settings.lights] || 'auto'; saveSet(); flash('Headlights: ' + { auto: 'Auto', on: 'On', off: 'Off' }[settings.lights]); }
+function toggleWinch() {
+  if (car.winch) { car.winch = null; flash('Winch released'); return; }
+  const fw = _v[1].set(0, 0, 1).applyQuaternion(car.q), hk = _v[2].copy(fw).multiplyScalar(car.spec.wb / 2 + 0.75).add(car.pos); let best = null, bs = 1e9;
+  for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const list = OB.get((Math.floor(hk.x / 10) + a) + ',' + (Math.floor(hk.z / 10) + b)); if (!list) continue;
+    for (const o of list) { if (o.y0 !== undefined || o.r < 0.25 || o.r > 3.5) continue; const dx = o.x - hk.x, dz = o.z - hk.z, d = Math.hypot(dx, dz); if (d > 36 || d < 3) continue;
+      const front = (dx * fw.x + dz * fw.z) / d, score = d * (front > 0.3 ? 1 : 2.2); if (score < bs) { bs = score; best = o; } } }
+  if (!best) { flash('Nothing to winch to', 'You need a tree or rock within 35 m'); return; }
+  const dist = Math.hypot(best.x - hk.x, best.z - hk.z); car.winch = { x: best.x, z: best.z, y: hAt(best.x, best.z) + 0.9, len: dist + 0.3, load: 0 }; flash('Winching', 'Hold the gas gently and let the winch pull. Press V or Winch again to release.'); }
 function toggleLow() { if (!car.spec.low) { flash('No low range', 'This vehicle has a single-speed transfer box'); return; } if (Math.abs(car.speed) > 8) { flash('Slow down', 'Shift into low range below 30 km/h'); return; } car.low = !car.low; car.gear = 1; $('ghi').classList.toggle('on', !car.low); $('glo').classList.toggle('on', car.low); $('tlo').classList.toggle('on', car.low); }
 function recover() { let best = null, bd = 1e9; for (const p of allPts) { const d = Math.hypot(p.x - car.pos.x, p.z - car.pos.z); if (d < bd) { bd = d; best = p; } }
   const fw = _v[1].set(0, 0, 1).applyQuaternion(car.q); let x = car.pos.x, z = car.pos.z, yaw = Math.atan2(fw.x, fw.z);
@@ -1269,9 +1348,9 @@ function start(mode, slot = 0) {
   placeCar(p.x - (q.x - p.x) * back + Math.cos(yaw) * side, p.z - (q.z - p.z) * back - Math.sin(yaw) * side, yaw); trackClear();
   gates.forEach(g => g.visible = mode === 'trail');
   if (mode === 'trail') { state.race = { t: -3, next: 1, done: false }; $('race').classList.remove('hide'); } else { state.race = null; $('race').classList.add('hide'); flash(MAP.name, 'Free roam: follow the tracks, or go anywhere'); }
-  updateCamera(0, true); orbit.yaw = 0; netSend({ t: 'rp', cp: 0, n: cps.length - 1, time: 0, done: 0, mode });
+  spawnNPCs(mode); updateCamera(0, true); orbit.yaw = 0; netSend({ t: 'rp', cp: 0, n: cps.length - 1, time: 0, done: 0, mode });
 }
-function toGarage() { state.mode = 'garage'; paused = false; $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('garage').classList.remove('hide'); gates.forEach(g => g.visible = false); trackClear(); pick(sel);
+function toGarage() { clearNPCs(); state.mode = 'garage'; paused = false; $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('garage').classList.remove('hide'); gates.forEach(g => g.visible = false); trackClear(); pick(sel);
   if (NET.role) { $('lobbybar').classList.remove('hide'); netSend({ t: 'gone' }); if (NET.role === 'host') netBroadcast({ t: 'end' }); } }
 function togglePause() { if (state.mode === 'garage') return; paused = !paused; $('pause').classList.toggle('hide', !paused); syncPause(); }
 function syncPause() { [...$('tod').children].forEach(c => c.classList.toggle('on', c.dataset.t === (settings.tod || MAP.tod))); [...$('units').children].forEach(c => c.classList.toggle('on', c.dataset.u === settings.units));
@@ -1303,13 +1382,18 @@ const mctx = $('mini').getContext('2d');
 function drawHUD() {
   const sp = Math.abs(car.speed) * (settings.units === 'mph' ? 2.237 : 3.6); $('spd').textContent = Math.round(sp); $('unit').textContent = settings.units === 'mph' ? 'mph' : 'km/h';
   $('rpmi').style.width = clamp(car.rpm / (car.spec.ev ? 10000 : 4800) * 100, 0, 100) + '%'; $('gnum').textContent = car.spec.ev ? 'D' : (car.speed < -0.3 ? 'R' : car.gear);
-  const wd = car.inWater > 0.05 ? 'Wading ' + Math.round((WATER - hAt(car.pos.x, car.pos.z)) * 100) + ' cm of ' + Math.round((car.spec.wade + car.spec.cl + 0.25) * 100) : (car.contacts < 3 ? 'Wheels in the air' : '');
+  const bw = car.bow, cm = x => Math.round(x * 100) + ' cm'; let wd = car.contacts < 3 && !bw ? 'Wheels in the air' : '';
+  if (bw && bw.wd > 0.08) { const tip = bw.surge > 0.05 ? 'Too fast: water is surging over the bonnet' : bw.help > 0.08 ? 'Good bow wave' : bw.s > 0.3 ? 'Speed up a little to build a bow wave' : 'Keep moving at walking pace';
+    wd = 'Water ' + cm(bw.wd) + ' · at the intake ' + cm(bw.eff) + ' of ' + cm(bw.lim) + ' · ' + tip; }
+  if (car.winch) wd = 'Winch pulling · ' + Math.round((car.winch.load || 0) / 1000) + ' kN · cable ' + Math.round(car.winch.len) + ' m';
+  $('terr').style.color = bw && bw.eff / bw.lim > 0.85 ? '#ff6b4a' : bw && bw.eff / bw.lim > 0.6 ? '#ffc04a' : '';
   $('terr').textContent = car.stalled ? 'Engine flooded' : SURF[car.surf].n; if (wd) { const s = document.createElement('small'); s.textContent = wd; $('terr').append(s); }
   const Z = 3.2, cx = 170, cy = 170, sc = 340 / S * Z, fw = _v[1].set(0, 0, 1).applyQuaternion(car.q), yaw = Math.atan2(fw.x, fw.z), c = Math.cos(yaw + Math.PI), s = Math.sin(yaw + Math.PI);
   mctx.save(); mctx.clearRect(0, 0, 340, 340); mctx.beginPath(); mctx.arc(cx, cy, 168, 0, 7); mctx.clip();
   mctx.translate(cx, cy); mctx.rotate(yaw + Math.PI); mctx.scale(Z, Z); mctx.drawImage(minimapImg, -(car.pos.x + S / 2) * 340 / S, -(car.pos.z + S / 2) * 340 / S); mctx.setTransform(1, 0, 0, 1, 0, 0);
   const dot = (wx, wz, col, r) => { const dx = (wx - car.pos.x) * sc, dz = (wz - car.pos.z) * sc; let px = dx * c - dz * s, py = dx * s + dz * c; const d = Math.hypot(px, py); if (d > 155) { px *= 155 / d; py *= 155 / d; } mctx.fillStyle = col; mctx.beginPath(); mctx.arc(cx + px, cy + py, r, 0, 7); mctx.fill(); };
   for (const rp of REMOTES.values()) if (rp.mesh && rp.mesh.g.visible) dot(rp.mesh.g.position.x, rp.mesh.g.position.z, '#4fc3ff', 8);
+  for (const n of NPCS) dot(n.pos.x, n.pos.z, '#ffd54a', 7);
   if (state.race && !state.race.done) { const cp = cps[state.race.next]; dot(cp.x, cp.z, '#ff7a1a', 9); }
   mctx.fillStyle = '#fff'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(cx, cy + 14); mctx.lineTo(cx - 9, cy - 10); mctx.lineTo(cx + 9, cy - 10); mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore();
 }
@@ -1409,12 +1493,81 @@ function netTick(dt) {
   netSend({ t: 'st', d: [r2(p.x), r2(p.y), r2(p.z), r2(q.x), r2(q.y), r2(q.z), r2(q.w), r2(car.steer), r2(car.speed), ...car.mesh.wheels.map(w => r2(w.len ?? car.rest))] });
 }
 function drawPlayers() {
-  const el = $('plist'); if (!NET.role) { el.classList.add('hide'); return; } el.classList.remove('hide');
+  const el = $('plist'); if (!NET.role && !NPCS.length) { el.classList.add('hide'); return; } el.classList.remove('hide');
   const rows = [{ name: myInfo().name + ' (you)', prog: state.race ? { cp: state.race.next - 1, n: cps.length - 1, done: state.race.done, time: state.race.t } : null }];
   for (const [id, r] of REMOTES) rows.push({ name: r.name || 'Driver', prog: r.prog });
+  for (const n of NPCS) rows.push({ name: n.name + ' (CPU)', prog: n.race ? { cp: n.cp, n: cps.length - 1, done: n.done, time: n.time } : null });
   rows.sort((a, b) => (b.prog?.done ? 1e6 - b.prog.time : (b.prog?.cp || 0)) - (a.prog?.done ? 1e6 - a.prog.time : (a.prog?.cp || 0)));
   el.innerHTML = rows.map(r => `<div><b>${esc(r.name)}</b><span>${r.prog && r.prog.mode !== 'free' && r.prog.n ? (r.prog.done ? fmt(r.prog.time) : 'CP ' + Math.max(0, r.prog.cp) + '/' + r.prog.n) : ''}</span></div>`).join('');
 }
+/* ================= NPC drivers ================= */
+const NPCS = [], NPC_NAMES = ['Kit', 'Dusty', 'Mara', 'Old Tom', 'Juno', 'Rafe', 'Bea', 'Hollis'];
+function clearNPCs() { for (const n of NPCS) scene.remove(n.mesh.g); NPCS.length = 0; }
+function trailPos(t, f, out) { const P = t.pts, L = P.length;
+  if (t.loop) { f = ((f % L) + L) % L; const i = Math.floor(f), k = f - i, a = P[i], b = P[(i + 1) % L]; return out.set(lerp(a.x, b.x, k), 0, lerp(a.z, b.z, k)); }
+  if (f < 0) { const a = P[0], b = P[1]; return out.set(a.x + (a.x - b.x) * -f, 0, a.z + (a.z - b.z) * -f); }
+  f = Math.min(f, L - 1.001); const i = Math.floor(f), k = f - i, a = P[i], b = P[i + 1]; return out.set(lerp(a.x, b.x, k), 0, lerp(a.z, b.z, k)); }
+function spawnNPCs(mode) {
+  clearNPCs(); if (NET.role) return; const count = mode === 'trail' ? 3 : 4, names = [...NPC_NAMES].sort(() => Math.random() - 0.5);
+  for (let i = 0; i < count; i++) {
+    const spec = VEH[(i + 1) % VEH.length], col = spec.cols[(i * 2 + 1) % spec.cols.length], tr = mode === 'trail' ? trailSel : i % TRAILS.length, t = TRAILS[tr];
+    const mesh = buildVehicle(spec, col); mesh.g.remove(mesh.hl, mesh.hl.target); const name = names[i], lab = nameSprite(name); lab.position.y = 2.2; mesh.g.add(lab); scene.add(mesh.g);
+    const slot = i + 1, sp = t.len / (t.pts.length - 1);
+    const idx = mode === 'trail' ? -(2.5 + Math.floor(slot / 3) * 1.1) * 5 * (2 / sp) / 2 : Math.floor(Math.random() * t.pts.length);
+    NPCS.push({ spec, mesh, tr, idx, spd: 0, skill: 0.74 + Math.random() * 0.18, off: mode === 'trail' ? ((slot % 3) - 1) * 3.4 : (Math.random() - 0.5) * 2.4, name, race: mode === 'trail', cp: 0, done: false, time: 0, spin: 0,
+      pos: new THREE.Vector3(), cpos: null, fwd: new THREE.Vector3(0, 0, 1), y: 0, sp });
+  }
+}
+const _n = [...Array(8)].map(() => new THREE.Vector3()), _m4 = new THREE.Matrix4();
+function stepNPCs(dt) {
+  for (const n of NPCS) {
+    const t = TRAILS[n.tr], L = t.pts.length, wcy = -0.15 - 0.5 * n.spec.trav;
+    const waiting = n.race && state.race && state.race.t < 0;
+    if (!waiting && !(n.done && !t.loop)) {
+      const a = trailPos(t, n.idx, _n[0]), b = trailPos(t, n.idx + 8, _n[1]), c = trailPos(t, n.idx + 16, _n[2]);
+      const turn = Math.abs(Math.atan2(Math.sin(Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z)), Math.cos(Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z))));
+      let tgt = (15 - Math.min(10, turn * 22)) * n.skill; const st = surfAt(n.pos.x, n.pos.z);
+      if (st === 2) tgt = Math.min(tgt, 4.5); if (st === 3) tgt = Math.min(tgt, 5); if (st === 4 || st === 5) tgt *= 0.7; if (st === 7) tgt = Math.min(tgt, 6);
+      if (HASWATER && !ICE && hAt(n.pos.x, n.pos.z) < WATER + 0.3) tgt = Math.min(tgt, 2.1);
+      if (PLAT.some(p => (n.pos.x - p.x) ** 2 + (n.pos.z - p.z) ** 2 < (p.R2 > 400 ? p.R2 : 400) && !p.bridge && !p.rampOf)) tgt = Math.min(tgt, 3);
+      const dx = car.pos.x - n.pos.x, dz = car.pos.z - n.pos.z, dd = Math.hypot(dx, dz); if (state.mode !== 'garage' && dd < 7 && (dx * n.fwd.x + dz * n.fwd.z) / (dd || 1) > 0.5) tgt = 0;
+      for (const o of NPCS) if (o !== n) { const ex = o.pos.x - n.pos.x, ez = o.pos.z - n.pos.z, ed = Math.hypot(ex, ez); if (ed < 6 && (ex * n.fwd.x + ez * n.fwd.z) / (ed || 1) > 0.6) tgt = Math.min(tgt, o.spd * 0.8); }
+      n.spd += clamp(tgt - n.spd, -7 * dt, 2.6 * dt); n.idx += n.spd * dt / n.sp;
+      if (!t.loop && n.idx >= L - 1) { n.idx = L - 1.01; n.spd = 0; }
+    }
+    const p = trailPos(t, n.idx, _n[0]), q = trailPos(t, n.idx + 2, _n[1]), fx = q.x - p.x, fz = q.z - p.z, fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl, rx = uz, rz = -ux;
+    const cx = p.x - rx * n.off, cz = p.z - rz * n.off, wb = n.spec.wb / 2, tr = n.spec.tr / 2, ref = (n.y || hAt(cx, cz)) + 1.6;
+    const hF = gAt(cx + ux * wb, cz + uz * wb, ref, _n[3]), hR = gAt(cx - ux * wb, cz - uz * wb, ref, _n[3]), hL = gAt(cx - rx * tr, cz - rz * tr, ref, _n[3]), hRt = gAt(cx + rx * tr, cz + rz * tr, ref, _n[3]);
+    const F3 = _n[4].set(ux * wb * 2, hF - hR, uz * wb * 2).normalize(), R3 = _n[5].set(rx * tr * 2, hRt - hL, rz * tr * 2).normalize(), U3 = _n[6].crossVectors(F3, R3).normalize().negate();
+    if (U3.y < 0) U3.negate(); const X3 = _n[7].crossVectors(U3, F3).normalize();
+    _m4.makeBasis(X3.negate(), U3, F3); n.mesh.g.quaternion.setFromRotationMatrix(_m4);
+    n.y = (hF + hR + hL + hRt) / 4 + n.spec.R - wcy; n.mesh.g.position.set(cx, n.y, cz); n.pos.set(cx, n.y, cz); n.cpos = n.mesh.g.position; n.fwd.set(ux, 0, uz);
+    n.spin += n.spd * dt / n.spec.R; n.mesh.wheels.forEach(w => { w.spin.rotation.x = n.spin; w.g.position.y = wcy; });
+    for (const ax of n.mesh.axles) { const Lw = n.mesh.wheels.find(w => w.sx < 0 && w.sz === ax.sz).g.position, Rw = n.mesh.wheels.find(w => w.sx > 0 && w.sz === ax.sz).g.position;
+      if (ax.solid) { link(ax.ax, _a.copy(Lw).setX(Lw.x + 0.08), _v[14].copy(Rw).setX(Rw.x - 0.08)); ax.diff.position.copy(Lw).add(Rw).multiplyScalar(0.5); ax.diff.position.x += 0.12; }
+      else ax.arms.forEach((arm, i) => { const w = i ? Rw : Lw; link(arm, _v[13].set((i ? 1 : -1) * 0.25, -0.25 + n.spec.trav * 0.5 + 0.1 - 0.15, w.z), w); }); }
+    if (n.race && !n.done && state.race) { const nx = cps[Math.min(n.cp + 1, cps.length - 1)]; if (Math.hypot(n.pos.x - nx.x, n.pos.z - nx.z) < 10) { n.cp++; if (n.cp >= cps.length - 1) { n.done = true; n.time = state.race.t; if (!t.loop) n.spd = 0; } } }
+  }
+}
+// bow wave and winch cable visuals
+const bowGeo = new THREE.BufferGeometry(), BOWN = 26, bowPos = new Float32Array(BOWN * 3 * 3); bowGeo.setAttribute('position', new THREE.BufferAttribute(bowPos, 3));
+{ const idx = []; for (let i = 0; i < BOWN - 1; i++) for (let r = 0; r < 2; r++) { const a = i * 3 + r, b = a + 1, c = a + 3, d = c + 1; idx.push(a, c, b, b, c, d); } bowGeo.setIndex(idx); }
+const bow = new THREE.Mesh(bowGeo, new THREE.MeshStandardMaterial({ color: 0xe4eef2, roughness: 0.25, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); bow.frustumCulled = false; bow.visible = false; scene.add(bow);
+const cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x222222 })); cable.frustumCulled = false; cable.visible = false; scene.add(cable);
+const strap = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.06, 6, 18), new THREE.MeshStandardMaterial({ color: 0xe0a020, roughness: 0.6 })); strap.rotation.x = Math.PI / 2; strap.visible = false; scene.add(strap);
+function stepWaterFx() {
+  const b = car.bow; if (!b || b.wd < 0.1 || Math.abs(b.s) < 0.4 || state.mode === 'garage') { bow.visible = false; } else {
+    bow.visible = true; const fw = _v[1].set(0, 0, 1).applyQuaternion(car.q); fw.y = 0; fw.normalize(); const rt = _v[2].set(fw.z, 0, -fw.x), sgn = b.s > 0 ? 1 : -1;
+    const crest = Math.min(0.5, 0.06 + 0.12 * Math.abs(b.s) + b.surge * 0.8) * Math.min(1, b.wd / 0.35), half = car.spec.wb / 2 + 0.7;
+    for (let i = 0; i < BOWN; i++) { const a = -1.35 + 2.7 * i / (BOWN - 1), ca = Math.cos(a), sa = Math.sin(a), R0 = half * (0.55 + 0.45 * ca) + 0.35;
+      for (let r = 0; r < 3; r++) { const rad = R0 + [-0.2, 0.25, 1.0 + Math.abs(b.s) * 0.15][r], y = WATER + 0.02 + (r === 1 ? crest * ca * ca : 0);
+        const x = car.pos.x + (fw.x * ca * sgn + rt.x * sa) * rad, z = car.pos.z + (fw.z * ca * sgn + rt.z * sa) * rad; bowPos.set([x, y, z], (i * 3 + r) * 3); } }
+    bowGeo.attributes.position.needsUpdate = true; bowGeo.computeVertexNormals();
+    if (Math.random() < 0.6) { const p = _v[5].copy(fw).multiplyScalar(half * sgn).add(car.pos); p.y = WATER + 0.1; emit(p, _v[6].set((Math.random() - .5) * 2, 1 + Math.abs(b.s) * 0.4, (Math.random() - .5) * 2), [0.82, 0.88, 0.9]); } }
+  if (car.winch && car.winch.hook) { const p = cable.geometry.attributes.position; p.setXYZ(0, car.winch.hook.x, car.winch.hook.y, car.winch.hook.z); p.setXYZ(1, car.winch.x, car.winch.y, car.winch.z); p.needsUpdate = true; cable.visible = true; strap.visible = true; strap.position.set(car.winch.x, car.winch.y, car.winch.z); }
+  else { cable.visible = false; strap.visible = false; }
+}
+
 /* ================= Main loop ================= */
 const clock = new THREE.Clock(); let acc = 0, showAng = 0;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
@@ -1445,12 +1598,14 @@ function frame() {
       if (car.inWater > 0 && sp > 1.5) for (let k = 0; k < 3; k++) { const p = _v[5].set((Math.random() - 0.5) * 2, 0, (Math.random() > 0.5 ? 1 : -1) * car.spec.wb * 0.6).applyQuaternion(car.q).add(car.pos); p.y = WATER + 0.05; emit(p, _v[6].copy(car.vel).multiplyScalar(0.3).setY(1.5 + sp * 0.2), [0.75, 0.82, 0.85]); }
     }
   }
-  stepParts(dt); syncMesh(); stepWeather(dt); stepRemotes(dt);
+  stepParts(dt); syncMesh(); stepWeather(dt); stepRemotes(dt); if (!paused && state.mode !== 'garage') stepNPCs(dt); stepWaterFx();
+  for (const p of PLAT) if (p.mesh) p.mesh.rotation.set(-p.pitch, p.yaw, 0);
   if (state.mode === 'garage') { showAng += dt * 0.16; const v = car.spec, r = 6.2 + v.wb; camera.position.set(car.pos.x + Math.sin(showAng) * r, car.pos.y + 1.2, car.pos.z + Math.cos(showAng) * r); camera.up.set(0, 1, 0);
     camera.lookAt(car.pos.x - (innerWidth > 760 ? 1.2 : 0), car.pos.y + 0.2 - (innerWidth > 760 ? 0 : 1.4), car.pos.z); camPos.copy(camera.position); }
   else { updateCamera(dt); drawHUD(); hudT -= dt; if (hudT < 0) { hudT = 0.5; drawPlayers(); } }
   if (flashT > 0) { flashT -= dt; $('msg').style.opacity = clamp(flashT * 2, 0, 1); }
-  const t = TOD[settings.tod || MAP.tod], dark = t.el < 10 || (wx && wx.kind === 'rain'); car.mesh.hl.intensity = dark ? 45 : 0; MAT.lens.emissiveIntensity = dark ? 2.5 : 0.25; WINMAT.emissiveIntensity = t.el < 10 ? 1.1 : wx && wx.kind === 'rain' ? 0.5 : 0;
+  const t = TOD[settings.tod || MAP.tod], dark = t.el < 10 || (wx && wx.kind === 'rain') || MAP.fog >= 2, lit = settings.lights === 'on' || (settings.lights === 'auto' && dark);
+  car.mesh.hl.intensity = lit ? 130 : 0; MAT.lens.emissiveIntensity = lit ? 3 : 0.25; MAT.tail.emissiveIntensity = state.mode !== 'garage' && car.brkIn > 0.1 ? 4 : lit ? 1.4 : 0.6; $('tlights').classList.toggle('on', lit); WINMAT.emissiveIntensity = t.el < 10 ? 1.1 : wx && wx.kind === 'rain' ? 0.5 : 0;
   sun.position.copy(car.pos).addScaledVector(sunDir, 150); sun.target.position.copy(car.pos);
   const wtr = world.getObjectByName('water'); if (wtr && !ICE) { wtr.material.normalMap.offset.x += dt * 0.004; wtr.material.normalMap.offset.y += dt * 0.002; }
   stepAudio();
@@ -1478,7 +1633,7 @@ pick(sel); renderer.compile(scene, camera);
 $('load').classList.add('hide'); $('garage').classList.remove('hide');
 frame();
 { const j = new URLSearchParams(location.search).get('join'); if (j) { $('lobby').classList.remove('hide'); $('lcode').value = j.toUpperCase(); lmsg('Type your name, then press Join.'); } }
-window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
+window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
 </script>
 </body>
 </html>

@@ -23,7 +23,7 @@ Players connect directly between browsers, so there's no server to run. Multipla
 | Red Rock Canyon | Mesas, dunes, an adobe town and a water tower |
 | Coastal Cliffs | A beach, dunes, white fishing houses and a lighthouse |
 | Frozen Pass | Snowfall, high peaks, log cabins and a frozen lake to drive across |
-| Adventure Park | A jump circuit with table-tops, a gap jump, kickers and whoops, a water course with a jump over the channel, a mud and rock section, a grandstand and a Ferris wheel |
+| Pine Forest Park | A car terrain park in a deep pine forest: table-tops, a gap jump, kickers, whoops, an off-camber side slope, a teeter-totter, an A-frame ramp, timber steps, log crossings, a water course with wooden bridges over it, mud, rocks and a hill climb |
 
 Every map has three trails: a loop and two point-to-point routes. Pick one in the garage.
 
@@ -35,6 +35,8 @@ Every map has three trails: a loop and two point-to-point routes. Pick one in th
 | A / D | Slide the steering pad | Steer |
 | Space | HB | Handbrake |
 | L | LO | Toggle low range (below 30 km/h) |
+| V | Winch | Winch to the nearest tree or rock (press again to release) |
+| H | Lights | Headlights: Auto, On or Off |
 | C | Cam | Change camera |
 | R | Reset | Recover the vehicle |
 | Esc | ☰ | Menu: time of day, weather, engine sound, units, graphics |
@@ -45,7 +47,9 @@ Drag on the screen to look around. Gamepads work too.
 
 - Three vehicles with suspension physics, treaded tires, axles that flex, a 5-speed gearbox, low range and five paint colors
 - Surfaces with different grip: grass, dirt, deep mud, rock, sand, snow, ice and river gravel
-- River fords where the engine floods if the water gets too deep
+- Realistic wading: in deep water, drive at a steady walking pace to push a bow wave that keeps water away from the air intake. Too slow or too fast and water gets in and floods the engine. The screen shows the water level at the intake.
+- A winch for getting out of deep mud, and headlights with brake lights
+- Computer-controlled drivers on the trails, who also race you in solo trail runs
 - Checkpoint races with a best time saved for each trail and vehicle
 - A "Big air!" message showing your airtime when you land a jump
 - Tire tracks, grass, rain and snowfall, and four times of day with lit windows at dusk
