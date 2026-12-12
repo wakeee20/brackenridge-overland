@@ -27,7 +27,7 @@ You can drag with the mouse to look around. Gamepads work too: use the triggers 
 
 ## Features
 
-- 13 vehicles spanning 1949 to 2026, with modeled bodies, glass, lights, treaded tires and axles that flex, and each with its own power, weight, clearance, suspension travel, wading depth and mud grip
+- 14 vehicles, including a Land Rover Series III, spanning 1949 to 2026, with modeled bodies, glass, lights, treaded tires and axles that flex, and each with its own power, weight, clearance, suspension travel, wading depth and mud grip
 - Tire tracks in mud, sand and snow, grass, rain and snowfall
 - Raycast suspension physics with tyre grip that changes by surface: grass, dirt, deep mud, rock, sand, snow and river gravel
 - River fords where the engine floods if you go deeper than the vehicle's wading depth
@@ -39,4 +39,4 @@ You can drag with the mouse to look around. Gamepads work too: use the triggers 
 
 The whole game is one `index.html` file. It uses [three.js](https://threejs.org) loaded from a CDN, and there's no build step.
 
-Brackenridge and all of its vehicles are fictional.
+Brackenridge and its own lineup are fictional. The Land Rover Series III body is a 3D model from Sketchfab, used under its commercial license.
