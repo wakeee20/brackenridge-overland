@@ -1,6 +1,6 @@
 # Brackenridge Overland
 
-A 3D off-road driving game that runs in your browser. Drive a Land Rover Series III across one of four maps, explore freely, or race each map's checkpoint trail.
+A 3D off-road driving game that runs in your browser. Drive a Land Rover Series III, Range Rover Classic or Land Rover Defender 90 across one of four maps, explore freely, or race each map's checkpoint trail.
 
 **Play it:** https://wakeee20.github.io/brackenridge-overland/
 
@@ -27,7 +27,7 @@ You can drag with the mouse to look around. Gamepads work too: use the triggers 
 
 ## Features
 
-- A Land Rover Series III with suspension physics, treaded tires, axles that flex, low range and five paint colors
+- Three vehicles: a 1971 Land Rover Series III, a 1970 Range Rover Classic and a 1997 Land Rover Defender 90, each with suspension physics, treaded tires, axles that flex, low range and five paint colors
 - Tire tracks in mud, sand and snow, grass, rain and snowfall
 - Raycast suspension physics with tyre grip that changes by surface: grass, dirt, deep mud, rock, sand, snow and river gravel
 - River fords where the engine floods if the water gets too deep
@@ -39,4 +39,4 @@ You can drag with the mouse to look around. Gamepads work too: use the triggers 
 
 The whole game is one `index.html` file. It uses [three.js](https://threejs.org) loaded from a CDN, and there's no build step.
 
-The Land Rover Series III body is a 3D model from Sketchfab, used under its commercial license.
+The Series III, Range Rover Classic and Defender 90 bodies are 3D models from Sketchfab, used under their commercial licenses.

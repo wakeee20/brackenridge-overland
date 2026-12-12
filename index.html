@@ -163,8 +163,12 @@ const VEH = [
   cols:['#c95b1e','#4a5a3c','#d8d1bb','#3c4a5e'],x:{},blurb:'The cab sits over the engine so there is room for a full-size cargo bed. It is tall, slow and surprisingly hard to get stuck.'},
  {id:'co71',name:'Corsair Estate',year:1971,style:'lux',mass:1750,kw:100,vmax:150,wb:2.54,tr:1.49,R:0.38,cl:0.25,trav:0.24,wade:0.5,grip:1.0,mud:1.0,low:true,
   cols:['#b5652b','#5d7d4e','#2c4f6e','#d9c48a'],x:{},blurb:'Coil springs, a V8 and a cabin you could wear a suit in. The first off-roader that was also comfortable on the road.'},
- {id:'lr3',name:'Land Rover Series III',year:1971,style:'model',model:'lr3.js',mass:1500,kw:52,vmax:105,wb:2.135,tr:1.538,R:0.39,cl:0.21,trav:0.19,wade:0.5,grip:0.97,mud:1.04,low:true,
+ {id:'lr3',name:'Land Rover Series III',year:1971,style:'model',model:'lr3.js',mdl:{rotY:-Math.PI/2,s:1,wy:0.198,mid:0.0945,lr3:1},mass:1500,kw:52,vmax:105,wb:2.135,tr:1.538,R:0.39,cl:0.21,trav:0.19,wade:0.5,grip:0.97,mud:1.04,low:true,
   cols:['#3d4a35','#9fb59c','#2d4b6b','#d9d3bc','#8c5a2b'],x:{},blurb:'Your Series III, built from the 3D model you sent. Short wheelbase, leaf springs, steel wheels and low range. Simple, tough and at its best in the rough.'},
+ {id:'rrc',name:'Range Rover Classic',year:1970,style:'model',model:'rr.js',mdl:{rotY:0,s:0.694,wy:0.9023,mid:0.2112,paint:/^BASE$/,chrome:/^chrome$/,glass:/^(Mat\.12|verre toit)$/},mass:1750,kw:100,vmax:154,wb:2.54,tr:1.553,R:0.333,cl:0.19,trav:0.26,wade:0.5,grip:1.0,mud:1.02,low:true,
+  cols:['#3f6b3a','#b5652b','#2f4a66','#d9d3bc','#7a1f1f'],x:{},blurb:'The original luxury off-roader, with a V8, coil springs all round and permanent four-wheel drive. Comfortable on the road and unstoppable off it.'},
+ {id:'d90',name:'Land Rover Defender 90',year:1997,style:'model',model:'d90.js',mdl:{rotY:0,s:100,wy:0.0038,mid:0.00445,paint:/BodyColour/,glass:/^Glass_Y/,white:/Roof_Color/},mass:1700,kw:83,vmax:135,wb:2.37,tr:1.47,R:0.39,cl:0.23,trav:0.26,wade:0.5,grip:1.02,mud:1.08,low:true,
+  cols:['#a31a1a','#2f4a3a','#d9d3bc','#3a5f8a','#1c1c1c'],x:{},blurb:'Short wheelbase, coil springs and a turbo diesel with huge low-down torque. Built for exactly this kind of terrain.'},
  {id:'op76',name:'Fieldmaster Outback Patrol',year:1976,style:'utility',mass:1750,kw:70,vmax:105,wb:2.77,tr:1.33,R:0.41,cl:0.3,trav:0.19,wade:1.0,grip:1.0,mud:1.1,low:true,
   cols:['#c8a46a','#5e6646','#a9a9a0','#7a2e22'],x:{snorkel:1,rack:1,canvas:1,cans:1,bar:1},blurb:'An expedition long-wheelbase truck with a snorkel, roof rack, jerry cans and a bull bar. Built for deep water fords.'},
  {id:'tw86',name:'Trailwright Station',year:1986,style:'wagon',mass:1950,kw:80,vmax:125,wb:2.79,tr:1.49,R:0.40,cl:0.27,trav:0.25,wade:0.6,grip:1.02,mud:1.08,low:true,
@@ -181,7 +185,7 @@ const VEH = [
   cols:['#7d8678','#d8d6cf','#24303a','#a65a2a'],x:{rails:1,snorkel:1},blurb:'A modern reinvention, with a monocoque body, independent air suspension and very deep wading. Fast almost anywhere.'},
  {id:'ev26',name:'Fieldmaster Neo EV',year:2026,style:'modern',mass:2700,kw:380,vmax:180,wb:3.02,tr:1.7,R:0.43,cl:0.29,trav:0.3,wade:0.85,grip:1.1,mud:1.12,low:true,ev:1,
   cols:['#d8d6cf','#33576b','#2a2e33','#6a7d5a'],x:{rails:1},blurb:'An electric motor on each axle gives silent, instant torque. Its heavy battery sits low and keeps it planted.'}
-].filter(v => v.id === 'lr3');
+].filter(v => v.model);
 // body proportions per style
 const STY = {
  utility:{fo:.55,ro:.48,sk:.35,belt:.62,hoodL:1.12,drop:0,nose:.04,rake:.05,gH:.56,rIn:.03,rRake:0,tum:.06,lights:'round',flare:'none',cP:.08,solid:1},
@@ -516,9 +520,12 @@ async function loadModels() {
 function buildModelVehicle(v, colHex) {
   const g = new THREE.Group(), paint = new THREE.MeshPhysicalMaterial({ color: colHex, roughness: 0.42, metalness: 0.05, clearcoat: 0.35, clearcoatRoughness: 0.12, envMapIntensity: 1.1 });
   const byMat = { '07 - Default': paint, '03 - Default': MAT.white, '02 - Default': MAT.glass, '08 - Default': MAT.black, '01 - Default': MAT.chrome, '09 - Default': MAT.disc, '14 - Default': MAT.tail, '13 - Default': MAT.amber };
-  const body = MODELS[v.model].clone(true);
-  body.traverse(o => { if (!o.isMesh) return; let m = byMat[o.material && o.material.name] || MAT.black; if (o.name.startsWith('grade')) m = MAT.plastic; if (o.name.startsWith('luz')) m = MAT.lens; o.material = m; o.castShadow = true; o.receiveShadow = true; });
-  const wcy = -0.15 - 0.5 * v.trav, wrap = new THREE.Group(); body.rotation.y = -Math.PI / 2; wrap.add(body); wrap.position.set(0, wcy - 0.198, -0.0945); g.add(wrap);
+  const M = v.mdl, body = MODELS[v.model].clone(true);
+  body.traverse(o => { if (!o.isMesh) return; const nm = (o.material && o.material.name) || '';
+    if (M.lr3) { let m = byMat[nm] || MAT.black; if (o.name.startsWith('grade')) m = MAT.plastic; if (o.name.startsWith('luz')) m = MAT.lens; o.material = m; }
+    else { if (M.paint && M.paint.test(nm)) o.material = paint; else if (M.glass && M.glass.test(nm)) o.material = MAT.glass; else if (M.chrome && M.chrome.test(nm)) o.material = MAT.chrome; else if (M.white && M.white.test(nm)) o.material = MAT.white; }
+    o.castShadow = true; o.receiveShadow = true; });
+  const wcy = -0.15 - 0.5 * v.trav, wrap = new THREE.Group(); body.rotation.y = M.rotY; body.scale.setScalar(M.s); wrap.add(body); wrap.position.set(0, wcy - M.wy * M.s, -M.mid * M.s); g.add(wrap);
   const axles = [];
   for (const sz of [1, -1]) { const ax = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 10), MAT.under); ax.castShadow = true; g.add(ax); const diff = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), MAT.under); g.add(diff); axles.push({ sz, ax, diff, solid: 1 }); }
   const wheels = [];
@@ -1018,8 +1025,8 @@ async function loadMap(id) {
   const p0 = trailPts[0], p1 = trailPts[5]; SHOW = { x: p0.x - (p1.x - p0.x) * 2.5, z: p0.z - (p1.z - p0.z) * 2.5, yaw: Math.atan2(p1.x - p0.x, p1.z - p0.z) + 0.6 };
   await step('Ready', 100); $('load').classList.add('hide'); loading = false;
 }
-await step('Loading your Series III model…', 10); await loadModels(); sel = Math.max(0, VEH.findIndex(v => v.id === settings.last));
-if (VEH.some(v => v.model)) document.querySelector('#glist .sub').textContent = 'Land Rover Series III, built from a Sketchfab model.';
+await step('Loading the vehicle models…', 10); await loadModels(); sel = Math.max(0, VEH.findIndex(v => v.id === settings.last));
+if (VEH.some(v => v.model)) document.querySelector('#glist .sub').textContent = 'Land Rover and Range Rover, built from Sketchfab models.';
 await loadMap(settings.map);
 await step('Rolling out the garage…', 100);
 pick(sel); renderer.compile(scene, camera);
