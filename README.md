@@ -22,6 +22,7 @@ Players connect directly between browsers, so there's no server to run. Multipla
 | Rainforest Trail | Rain, deep mud, two rivers and stilt huts |
 | Red Rock Canyon | Mesas, dunes, an adobe town and a water tower |
 | Coastal Cliffs | A beach, dunes, white fishing houses and a lighthouse |
+| The Long Trail | A 4.7 km point-to-point trail through pine forest, past a river and a lake, with six numbered campsites. Time passes here: the sun sets, night falls with stars and a moon, and morning comes back |
 | Frozen Pass | Snowfall, high peaks, log cabins and a frozen lake to drive across |
 | Pine Forest Park | A car terrain park in a deep pine forest: table-tops, a gap jump, kickers, whoops, an off-camber side slope, a teeter-totter, an A-frame ramp, timber steps, log crossings, a water course with wooden bridges over it, mud, rocks and a hill climb |
 
@@ -37,6 +38,9 @@ Every map has three trails: a loop and two point-to-point routes. Pick one in th
 | L | LO | Toggle low range (below 30 km/h) |
 | V | Winch | Aim the winch: click or tap a tree, rock or spot within 40 m. Press again for the nearest tree, or to release |
 | H | Lights | Headlights: Auto, On or Off |
+| E | Out / Car | Get out of the car (when stopped), or get back in. On foot: WASD walk, Shift run, Space jump |
+| F | Fire | On foot: light a campfire and pitch a tent. Use a campsite's fire ring or any dry spot |
+| Z | Sleep | Sleep by your fire at night (after 19:00) and wake at 07:00 |
 | C | Cam | Change camera |
 | R | Reset | Recover the vehicle |
 | Esc | ☰ | Menu: time of day, weather, engine sound, units, graphics |
