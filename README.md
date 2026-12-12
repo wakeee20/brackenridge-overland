@@ -1,6 +1,6 @@
 # Brackenridge Overland
 
-A 3D off-road driving game that runs in your browser on a computer or an iPad. Drive a Land Rover Series III, Range Rover Classic or Land Rover Defender 90 across seven maps, explore freely, race the trails, or play online with friends.
+A 3D off-road driving game that runs in your browser on a computer or an iPad. Drive a Land Rover Series III, Range Rover Classic, Land Rover Defender 90 or 2022 Range Rover across seven maps, explore freely, race the trails, or play online with friends.
 
 **Play it:** https://wakeee20.github.io/brackenridge-overland/
 
@@ -45,7 +45,7 @@ Drag on the screen to look around. Gamepads work too.
 
 ## Features
 
-- Three vehicles with suspension physics, treaded tires, axles that flex, a 5-speed gearbox, low range and five paint colors
+- Four vehicles with suspension physics, treaded tires, axles that flex, a 5-speed gearbox, low range and five paint colors
 - Surfaces with different grip: grass, dirt, deep mud, rock, sand, snow, ice and river gravel
 - Realistic wading: in deep water, drive at a steady walking pace to push a bow wave that keeps water away from the air intake. Too slow or too fast and water gets in and floods the engine. The screen shows the water level at the intake.
 - A winch for getting out of deep mud, and headlights with brake lights
@@ -56,6 +56,6 @@ Drag on the screen to look around. Gamepads work too.
 
 ## Tech
 
-The game is one `index.html` file plus the three vehicle model files. It uses [three.js](https://threejs.org) and [PeerJS](https://peerjs.com) from a CDN, and there's no build step.
+The game is one `index.html` file plus the vehicle model files. It uses [three.js](https://threejs.org) and [PeerJS](https://peerjs.com) from a CDN, and there's no build step.
 
-The Series III, Range Rover Classic and Defender 90 bodies are 3D models from Sketchfab, used under their commercial licenses.
+The Series III, Range Rover Classic, Defender 90 and 2022 Range Rover bodies are 3D models from Sketchfab, used under their licenses.
