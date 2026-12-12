@@ -1544,8 +1544,8 @@ function spawnNPCs(mode) {
     const mesh = buildVehicle(spec, col); mesh.g.remove(mesh.hl, mesh.hl.target); const name = names[i], lab = nameSprite(name); lab.position.y = 2.2; mesh.g.add(lab); scene.add(mesh.g);
     const slot = i + 1, sp = t.len / (t.pts.length - 1);
     const idx = mode === 'trail' ? -(2.5 + Math.floor(slot / 3) * 1.1) * 5 * (2 / sp) / 2 : Math.floor(Math.random() * t.pts.length);
-    NPCS.push({ spec, mesh, tr, idx, spd: 0, skill: 0.74 + Math.random() * 0.18, off: mode === 'trail' ? ((slot % 3) - 1) * 3.4 : (Math.random() - 0.5) * 2.4, name, race: mode === 'trail', cp: 0, done: false, time: 0, spin: 0,
-      pos: new THREE.Vector3(), cpos: null, fwd: new THREE.Vector3(0, 0, 1), y: 0, sp });
+    NPCS.push({ spec, mesh, tr, idx, spd: 0, skill: mode === 'trail' ? 0.86 + Math.random() * 0.14 : 0.7 + Math.random() * 0.2, off: mode === 'trail' ? ((slot % 3) - 1) * 3.4 : (Math.random() - 0.5) * 2.4, name, race: mode === 'trail', cp: 0, done: false, time: 0, spin: 0,
+      pos: new THREE.Vector3(), cpos: null, fwd: new THREE.Vector3(0, 0, 1), y: 0, sp, dir: 1 });
   }
 }
 const _n = [...Array(8)].map(() => new THREE.Vector3()), _m4 = new THREE.Matrix4();
@@ -1554,23 +1554,24 @@ function stepNPCs(dt) {
     const t = TRAILS[n.tr], L = t.pts.length, wcy = -0.15 - 0.5 * n.spec.trav;
     const waiting = n.race && state.race && state.race.t < 0;
     if (!waiting && !(n.done && !t.loop)) {
-      const a = trailPos(t, n.idx, _n[0]), b = trailPos(t, n.idx + 8, _n[1]), c = trailPos(t, n.idx + 16, _n[2]);
+      const a = trailPos(t, n.idx, _n[0]), b = trailPos(t, n.idx + 8 * n.dir, _n[1]), c = trailPos(t, n.idx + 16 * n.dir, _n[2]);
       const turn = Math.abs(Math.atan2(Math.sin(Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z)), Math.cos(Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z))));
       let tgt = (15 - Math.min(10, turn * 22)) * n.skill; const st = surfAt(n.pos.x, n.pos.z);
       if (st === 2) tgt = Math.min(tgt, 4.5); if (st === 3) tgt = Math.min(tgt, 5); if (st === 4 || st === 5) tgt *= 0.7; if (st === 7) tgt = Math.min(tgt, 6);
-      if (HASWATER && !ICE && hAt(n.pos.x, n.pos.z) < WATER + 0.3) tgt = Math.min(tgt, 2.1);
-      if (PLAT.some(p => (n.pos.x - p.x) ** 2 + (n.pos.z - p.z) ** 2 < (p.R2 > 400 ? p.R2 : 400) && !p.bridge && !p.rampOf)) tgt = Math.min(tgt, 3);
+      if (HASWATER && !ICE && hAt(n.pos.x, n.pos.z) < WATER - 0.25) tgt = Math.min(tgt, 2.3);
+      for (const p of PLAT) { if (p.bridge || p.rampOf) continue; const lim = p.k === 'log' ? 4.5 : p.k === 'teeter' || p.k === 'box' ? 3.5 : 6, reach = (p.len || 1) / 2 + 9; if ((n.pos.x - p.x) ** 2 + (n.pos.z - p.z) ** 2 < reach * reach) tgt = Math.min(tgt, lim); }
       const dx = car.pos.x - n.pos.x, dz = car.pos.z - n.pos.z, dd = Math.hypot(dx, dz); if (state.mode !== 'garage' && dd < 7 && (dx * n.fwd.x + dz * n.fwd.z) / (dd || 1) > 0.5) tgt = 0;
       for (const o of NPCS) if (o !== n) { const ex = o.pos.x - n.pos.x, ez = o.pos.z - n.pos.z, ed = Math.hypot(ex, ez); if (ed < 6 && (ex * n.fwd.x + ez * n.fwd.z) / (ed || 1) > 0.6) tgt = Math.min(tgt, o.spd * 0.8); }
-      n.spd += clamp(tgt - n.spd, -7 * dt, 2.6 * dt); n.idx += n.spd * dt / n.sp;
-      if (!t.loop && n.idx >= L - 1) { n.idx = L - 1.01; n.spd = 0; }
+      n.spd += clamp(tgt - n.spd, -7 * dt, 3 * dt); n.idx += n.dir * n.spd * dt / n.sp;
+      if (!t.loop && n.idx >= L - 1.01) { n.idx = L - 1.01; if (n.race) n.spd = 0; else { n.dir = -1; n.spd *= 0.3; } }
+      if (!t.loop && !n.race && n.idx <= 0 && n.dir < 0) { n.idx = 0; n.dir = 1; n.spd *= 0.3; }
     }
-    const p = trailPos(t, n.idx, _n[0]), q = trailPos(t, n.idx + 2, _n[1]), fx = q.x - p.x, fz = q.z - p.z, fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl, rx = uz, rz = -ux;
+    const p = trailPos(t, n.idx, _n[0]), q = trailPos(t, n.idx + 2 * n.dir, _n[1]), fx = q.x - p.x, fz = q.z - p.z, fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl, rx = uz, rz = -ux;
     const cx = p.x - rx * n.off, cz = p.z - rz * n.off, wb = n.spec.wb / 2, tr = n.spec.tr / 2, ref = (n.y || hAt(cx, cz)) + 1.6;
     const hF = gAt(cx + ux * wb, cz + uz * wb, ref, _n[3]), hR = gAt(cx - ux * wb, cz - uz * wb, ref, _n[3]), hL = gAt(cx - rx * tr, cz - rz * tr, ref, _n[3]), hRt = gAt(cx + rx * tr, cz + rz * tr, ref, _n[3]);
     const F3 = _n[4].set(ux * wb * 2, hF - hR, uz * wb * 2).normalize(), R3 = _n[5].set(rx * tr * 2, hRt - hL, rz * tr * 2).normalize(), U3 = _n[6].crossVectors(F3, R3).normalize().negate();
-    if (U3.y < 0) U3.negate(); const X3 = _n[7].crossVectors(U3, F3).normalize();
-    _m4.makeBasis(X3.negate(), U3, F3); _q.setFromRotationMatrix(_m4); if (n.init) n.mesh.g.quaternion.slerp(_q, Math.min(1, dt * 7)); else n.mesh.g.quaternion.copy(_q);
+    if (U3.y < 0) U3.negate(); const X3 = _n[7].crossVectors(U3, F3).normalize(); U3.crossVectors(F3, X3).normalize();
+    _m4.makeBasis(X3, U3, F3); _q.setFromRotationMatrix(_m4); if (n.init) n.mesh.g.quaternion.slerp(_q, Math.min(1, dt * 7)); else n.mesh.g.quaternion.copy(_q);
     const ty = (hF + hR + hL + hRt) / 4 + n.spec.R - wcy; n.y = n.init ? lerp(n.y, ty, Math.min(1, dt * 12)) : ty; n.init = 1; n.mesh.g.position.set(cx, n.y, cz); n.pos.set(cx, n.y, cz); n.cpos = n.mesh.g.position; n.fwd.set(ux, 0, uz);
     n.spin += n.spd * dt / n.spec.R; n.mesh.wheels.forEach(w => { w.spin.rotation.x = n.spin; w.g.position.y = wcy; });
     for (const ax of n.mesh.axles) { const Lw = n.mesh.wheels.find(w => w.sx < 0 && w.sz === ax.sz).g.position, Rw = n.mesh.wheels.find(w => w.sx > 0 && w.sz === ax.sz).g.position;
@@ -1666,7 +1667,7 @@ pick(sel); renderer.compile(scene, camera);
 $('load').classList.add('hide'); $('garage').classList.remove('hide');
 frame();
 { const j = new URLSearchParams(location.search).get('join'); if (j) { $('lobby').classList.remove('hide'); $('lcode').value = j.toUpperCase(); lmsg('Type your name, then press Join.'); } }
-window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, get OB() { return OB; }, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
+window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, get OB() { return OB; }, stepNPCs, spawnNPCs, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
 </script>
 </body>
 </html>
