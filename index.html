@@ -559,6 +559,7 @@ function applyTOD() {
   renderer.toneMappingExposure = t.exp;
   const sc = new THREE.Scene(), s2 = new Sky(); s2.scale.setScalar(1000); s2.material.uniforms.sunPosition.value.copy(sunDir);
   for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) s2.material.uniforms[k].value = u[k].value; sc.add(s2);
+  { const gc = new THREE.Color(MAP.pal[0][0], MAP.pal[0][1], MAP.pal[0][2]).lerp(new THREE.Color(0.3, 0.29, 0.27), 0.65).multiplyScalar(t.el < 10 ? 0.35 : 0.7); const gp = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: gc })); gp.position.y = -2; sc.add(gp); }
   if (envRT) envRT.dispose(); envRT = pmrem.fromScene(sc); scene.environment = envRT.texture; scene.environmentIntensity = 0.6;
 }
 
@@ -855,9 +856,9 @@ function buildBuildings() {
 }
 
 /* ================= Vehicle models ================= */
-const MAT = { glass: new THREE.MeshPhysicalMaterial({ color: 0x10171b, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.78, envMapIntensity: 1.5 }),
+const MAT = { glass: new THREE.MeshPhysicalMaterial({ color: 0x10171b, roughness: 0.02, metalness: 0.3, transparent: true, opacity: 0.8, envMapIntensity: 2.4, clearcoat: 1, clearcoatRoughness: 0.02 }),
   black: new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.7 }), plastic: new THREE.MeshStandardMaterial({ color: 0x1e1f20, roughness: 0.55 }),
-  chrome: new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.08, metalness: 1 }), tire: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: tread[0], normalMap: tread[1], normalScale: new THREE.Vector2(2.2, 2.2) }),
+  chrome: new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.05, metalness: 1, envMapIntensity: 2.2 }), tire: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: tread[0], normalMap: tread[1], normalScale: new THREE.Vector2(2.2, 2.2) }),
   steel: new THREE.MeshStandardMaterial({ color: 0xd8d3c0, roughness: 0.45, metalness: 0.3 }), alloy: new THREE.MeshStandardMaterial({ color: 0xa4aaae, roughness: 0.25, metalness: 0.9 }),
   canvas: new THREE.MeshStandardMaterial({ color: 0x8a8166, roughness: 1 }), lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0xfff4dc, emissiveIntensity: 0.25, roughness: 0.05, transmission: 0, clearcoat: 1 }),
   tail: new THREE.MeshPhysicalMaterial({ color: 0x9a1010, emissive: 0x400000, roughness: 0.15, clearcoat: 1 }), amber: new THREE.MeshPhysicalMaterial({ color: 0xd98a10, emissive: 0x402000, roughness: 0.15 }),
@@ -883,12 +884,13 @@ async function loadModels() {
   for (let i = VEH.length - 1; i >= 0; i--) if (VEH[i].missing) VEH.splice(i, 1);
 }
 function buildModelVehicle(v, colHex) {
-  const g = new THREE.Group(), paint = new THREE.MeshPhysicalMaterial({ color: colHex, roughness: 0.42, metalness: 0.05, clearcoat: 0.35, clearcoatRoughness: 0.12, envMapIntensity: 1.1 });
+  const g = new THREE.Group(), paint = new THREE.MeshPhysicalMaterial({ color: colHex, roughness: v.year < 1985 ? 0.24 : 0.14, metalness: v.year < 1985 ? 0.15 : 0.45, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.9, specularIntensity: 1 });
   const byMat = { '07 - Default': paint, '03 - Default': MAT.white, '02 - Default': MAT.glass, '08 - Default': MAT.black, '01 - Default': MAT.chrome, '09 - Default': MAT.disc, '14 - Default': MAT.tail, '13 - Default': MAT.amber };
   const M = v.mdl, body = MODELS[v.model].clone(true);
   body.traverse(o => { if (!o.isMesh) return; const nm = (o.material && o.material.name) || '';
     if (M.lr3) { let m = byMat[nm] || MAT.black; if (o.name.startsWith('grade')) m = MAT.plastic; if (o.name.startsWith('luz')) m = MAT.lens; o.material = m; }
     else { if (M.paint && M.paint.test(nm)) o.material = paint; else if (M.glass && M.glass.test(nm)) o.material = MAT.glass; else if (M.chrome && M.chrome.test(nm)) o.material = MAT.chrome; else if (M.white && M.white.test(nm)) o.material = MAT.white; else if (M.tail && M.tail.test(nm)) o.material = MAT.tail; }
+    if (o.material && o.material.isMeshStandardMaterial && !o.material.userData.shined && !Object.values(MAT).includes(o.material) && o.material !== paint) { o.material.envMapIntensity = 1.5; o.material.roughness = Math.min(o.material.roughness, 0.55); o.material.userData.shined = 1; }
     o.castShadow = true; o.receiveShadow = true; });
   const wcy = -0.15 - 0.5 * v.trav, wrap = new THREE.Group(); body.rotation.y = M.rotY; body.scale.setScalar(M.s); wrap.add(body); wrap.position.set(0, wcy - M.wy * M.s, -M.mid * M.s); g.add(wrap);
   const axles = [];
@@ -904,7 +906,7 @@ function buildVehicle(v, colHex) {
   if (v.model) return buildModelVehicle(v, colHex);
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const old = v.year < 1985, S2 = STY[v.style], X = v.x;
-  const paint = new THREE.MeshPhysicalMaterial({ color: colHex, roughness: old ? 0.38 : 0.22, metalness: v.year > 1990 ? 0.45 : 0.05, clearcoat: v.year > 1985 ? 1 : 0.4, clearcoatRoughness: 0.08, envMapIntensity: 1.1 });
+  const paint = new THREE.MeshPhysicalMaterial({ color: colHex, roughness: old ? 0.24 : 0.14, metalness: v.year > 1990 ? 0.45 : 0.15, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.9 });
   const add = (m, x = 0, y = 0, z = 0, parent = body) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
   const rbox = (w, h, d, mat, x, y, z, r = 0.03) => add(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001)), mat), x, y, z);
   const cyl = (r1, r2, l, mat, x, y, z, ax = 'x', seg = 20) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, l, seg), mat); if (ax === 'x') m.rotation.z = Math.PI / 2; if (ax === 'z') m.rotation.x = Math.PI / 2; return add(m, x, y, z); };
