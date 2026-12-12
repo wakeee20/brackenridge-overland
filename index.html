@@ -13,6 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#1b2a20;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 canvas#c{touch-action:none}
+html.aiming canvas#c{cursor:crosshair}
 input{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(0,0,0,.3);border:1px solid var(--edge);border-radius:10px;min-height:44px;padding:0 12px;-webkit-user-select:text;user-select:text}
 button:disabled{opacity:.45;cursor:default}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -385,7 +386,7 @@ function placePlatforms() {
     if (f.k === 'teeter') { fl(x, z, yaw, 16, 7, g); const ph = 1.1, len = 12, mx = Math.atan(ph / (len / 2)); addPlat({ k: 'teeter', x, z, yaw, len, w: 3.6, y: g + ph, pitch: mx, max: mx, av: 0, tau: 0, I: 3800, base: g }); }
     if (f.k === 'aframe') { fl(x, z, yaw, 28, 8, g); const hgt = 2.2; addPlat({ k: 'plank', x: x - s * 7, z: z - c * 7, yaw, len: 10.2, w: 4.2, y: g + hgt / 2, pitch: Math.atan(hgt / 10), base: g, wood: 1 });
       addPlat({ k: 'plank', x, z, yaw, len: 4, w: 4.2, y: g + hgt, pitch: 0, base: g, wood: 1 }); addPlat({ k: 'plank', x: x + s * 7, z: z + c * 7, yaw, len: 10.2, w: 4.2, y: g + hgt / 2, pitch: -Math.atan(hgt / 10), base: g, wood: 1 }); }
-    if (f.k === 'logs') { fl(x, z, yaw, 20, 9, g); for (let k = -2; k <= 2; k++) addPlat({ k: 'log', x: x + s * k * 3.4, z: z + c * k * 3.4, yaw, r: 0.24 + (k & 1) * 0.06, w: 7.5, y: g, len: 1 }); }
+    if (f.k === 'logs') { fl(x, z, yaw, 20, 9, g); for (let k = -2; k <= 2; k++) addPlat({ k: 'log', x: x + s * k * 3.6, z: z + c * k * 3.6, yaw, r: 0.17 + (k & 1) * 0.04, w: 7.5, y: g, len: 1 }); }
     if (f.k === 'steps') { fl(x, z, yaw, 20, 8, g); [0.35, 0.7, 1.05, 0.7, 0.35].forEach((hh, k) => addPlat({ k: 'box', x: x + s * (k - 2) * 3, z: z + c * (k - 2) * 3, yaw, len: 3, w: 6, y: g + hh, pitch: 0, base: g, wood: 1 })); }
   }
   // bridges where a non-channel trail crosses the water channel
@@ -535,7 +536,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.A
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 3000);
-function resize() { const q = settings.q ? Math.min(devicePixelRatio, 1.75) : Math.min(devicePixelRatio, 1) * 0.8; renderer.setPixelRatio(q); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+let dynScale = 1;
+function resize() { const q = (settings.q ? Math.min(devicePixelRatio, 1.75) : Math.min(devicePixelRatio, 1) * 0.8) * dynScale; renderer.setPixelRatio(q); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 const sky = new Sky(); sky.scale.setScalar(10000); scene.add(sky);
 const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -653,9 +655,9 @@ function species(k, sp) {
     const nor = new Float32Array(pos.length); for (let n = 1; n < nor.length; n += 3) nor[n] = 1; g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     return { parts: [{ g, m: new THREE.MeshStandardMaterial({ map: bladeTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1 }), c: 1 }], ob: 0, shadow: false, grass: 1 }; }
 }
-let grassMesh = [];
+let grassMesh = [], VEGT = [];
 function buildNature() {
-  seed = 4242 + MAPID.length * 77; grassMesh = [];
+  seed = 4242 + MAPID.length * 77; grassMesh = []; VEGT = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), vs = new THREE.Vector3(), vp = new THREE.Vector3(), c = new THREE.Color();
   const starts = MAP.trails.map(t => t.pts[0]);
   for (const sp of MAP.veg) {
@@ -676,17 +678,18 @@ function buildNature() {
       arr.push([x, h, z, s, rnd() * 6.28]);
     }
     if (!arr.length) continue;
-    for (const part of def.parts) {
-      const im = new THREE.InstancedMesh(part.g, part.m, arr.length);
-      arr.forEach((a, n) => {
+    const tiles = new Map(); for (const a of arr) { const k = Math.floor((a[0] + 500) / 125) + ',' + Math.floor((a[2] + 500) / 125); (tiles.get(k) || tiles.set(k, []).get(k)).push(a); }
+    for (const part of def.parts) for (const tarr of tiles.values()) {
+      const im = new THREE.InstancedMesh(part.g, part.m, tarr.length);
+      tarr.forEach((a, n) => {
         if (def.rock) { e.set(rnd(), a[4], rnd() * 0.4); q.setFromEuler(e); vs.set(a[3] * (0.8 + rnd() * 0.5), a[3], a[3]); vp.set(a[0], a[1] - a[3] * 0.25, a[2]); }
         else { e.set(isGrass ? 0 : (rnd() - .5) * 0.06, a[4], isGrass ? 0 : (rnd() - .5) * 0.06); q.setFromEuler(e); vs.set(a[3], a[3] * (isGrass ? 0.7 + rnd() * 0.6 : 1), a[3]); vp.set(a[0], a[1] - (isGrass ? 0.05 : 0.2), a[2]); }
         m4.compose(vp, q, vs); im.setMatrixAt(n, m4);
         if (part.c) { const [h0, hr] = sp.hue || [.25, .05], [l0, lr] = sp.lum || [.15, .05]; im.setColorAt(n, c.setHSL(h0 + rnd() * hr, sp.dry ? 0.25 : isGrass ? 0.45 : 0.4, l0 + rnd() * lr)); }
         if (part.rc) im.setColorAt(n, sp.red ? c.setHSL(0.04 + rnd() * .02, 0.45, 0.32 + rnd() * 0.1) : MAPID === 'alpine' ? c.setHSL(0.6, 0.04, 0.3 + rnd() * 0.1) : c.setHSL(0.08, 0.05, 0.36 + rnd() * 0.12));
       });
-      im.castShadow = def.shadow !== false; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-      world.add(im); if (isGrass) { grassMesh.push(im); im.visible = !!settings.q; }
+      im.castShadow = def.shadow !== false; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere();
+      world.add(im); VEGT.push({ im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, far: isGrass ? 170 : def.rock ? 480 : 560, grass: isGrass }); if (isGrass) { grassMesh.push(im); im.visible = !!settings.q; }
     }
     if (def.ob) arr.forEach(a => { if (!def.rock || a[3] > 1.1) addOb(a[0], a[2], def.ob * a[3] + (def.rock ? 0 : 0.15)); });
   }
@@ -1064,9 +1067,9 @@ function setupCar(v) {
 function placeCar(x, z, yaw) {
   const v = car.spec, h = hAt(x, z); car.pos.set(x, h + v.R + v.cl + 0.6, z); car.vel.set(0, 0, 0); car.w.set(0, 0, 0);
   const n = nAt(x, z, new THREE.Vector3()); const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); const qn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
-  car.q.copy(qn).multiply(qy); car.stalled = false; car.winch = null; car.intake = 0; trackReset();
+  car.q.copy(qn).multiply(qy); car.stalled = false; car.winch = null; car.intake = 0; prevPos.set(0, 0, 0); trackReset();
 }
-const _v = [...Array(16)].map(() => new THREE.Vector3()), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
+const _v = [...Array(16)].map(() => new THREE.Vector3()), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), WS = [0, -0.4, 0.4, -0.75, 0.75];
 function physStep(dt, inp) {
   const v = car.spec, m = v.mass, g = 9.81;
   const up = _v[0].set(0, 1, 0).applyQuaternion(car.q), fwd = _v[1].set(0, 0, 1).applyQuaternion(car.q);
@@ -1089,17 +1092,19 @@ function physStep(dt, inp) {
   car.mesh.wheels.forEach((wh, n) => {
     const r = _v[5].set(wh.sx * v.tr / 2, car.mountY, wh.sz * v.wb / 2).applyQuaternion(car.q);
     const mp = _v[6].copy(car.pos).add(r);
-    const gh = gAt(mp.x, mp.z, mp.y, _v[7]), nrm = _v[7], hp = gHit.p, hu = gHit.u;
-    const upDot = Math.max(0.3, up.dot(nrm)), distAlong = (mp.y - gh) * nrm.y / upDot;
-    const comp = car.rest + v.R - distAlong; car.comp[n] = comp;
-    wh.len = clamp(distAlong - v.R, 0, car.rest);
+    const hd = _v[11].copy(fwd); if (wh.front) hd.applyAxisAngle(up, car.steer); hd.y = 0; hd.normalize();
+    let hc = -1e9, bd = 0, hp = null; const nrm = _v[7];
+    for (const d of WS) { const dd = d * v.R, h = gAt(mp.x + hd.x * dd, mp.z + hd.z * dd, mp.y, _v[12]) + Math.sqrt(v.R * v.R - dd * dd); if (h > hc + 0.004) { hc = h; bd = dd; nrm.copy(_v[12]); hp = gHit.p; } }
+    if (Math.abs(bd) > 0.05 * v.R) { const e = _v[12].set(-bd * hd.x, Math.sqrt(v.R * v.R - bd * bd), -bd * hd.z).normalize(); nrm.lerp(e, 0.75).normalize(); }
+    const upDot = Math.max(0.3, up.dot(nrm)), dv = (mp.y - hc) * (Math.abs(bd) > 0.05 * v.R ? 1 : nrm.y / upDot);
+    const comp = car.rest - dv; car.comp[n] = comp;
+    wh.len = clamp(dv, 0, car.rest);
     if (comp <= 0) return;
     contacts++;
-    const cp = _v[8].copy(mp).addScaledVector(up, -distAlong), rc = _v[9].subVectors(cp, car.pos), pv = _v[10].copy(car.w).cross(rc).add(car.vel), vn = pv.dot(nrm);
+    const cp = _v[8].copy(mp).addScaledVector(up, -dv).addScaledVector(nrm, -v.R), rc = _v[9].subVectors(cp, car.pos), pv = _v[10].copy(car.w).cross(rc).add(car.vel), vn = pv.dot(nrm);
     let Fz = car.k * Math.min(comp, car.rest + 0.05) - car.c * vn;
-    if (comp > car.rest) Fz += (comp - car.rest) * car.k * 8 - vn * car.c * 2;
-    Fz = Math.max(0, Fz);
-    if (hp && hp.k === 'teeter') hp.tau -= Fz * nrm.y * hu;
+    if (comp > car.rest) Fz += (comp - car.rest) * car.k * 4 - vn * car.c * 1.5;
+    Fz = clamp(Fz, 0, m * g * 2.2);
     const st = hp ? 9 : surfAt(cp.x, cp.z), sf = SURF[st]; surfSum[st]++;
     let mu = sf.mu * v.grip * (st === 2 || st === 4 || st === 5 ? v.mud : 1), roll = sf.roll; if (st === 2) roll *= 2 - v.mud;
     if (HASWATER && !ICE) { const wdepth = WATER - cp.y; if (wdepth > 0) { mu *= 0.85; roll += Math.min(0.12, wdepth * 0.12); } }
@@ -1124,11 +1129,11 @@ function physStep(dt, inp) {
   car.contacts = contacts; car.slip = slipSum / 4;
   let best = 0; surfSum.forEach((c, k) => { if (c > surfSum[best]) best = k; }); car.surf = contacts ? best : car.surf;
   const { L, W: Wd } = car.dims;
-  for (const sx of [-1, 1]) for (const sy of [-0.2, 1.3]) for (const sz of [-1, 0, 1]) {
+  for (const sx of [-1, 1]) for (const sy of [-0.04, 1.3]) for (const sz of [-1, 0, 1]) {
     const r = _v[5].set(sx * Wd / 2, car.mountY - 0.05 + sy, sz * L / 2).applyQuaternion(car.q), p = _v[6].copy(car.pos).add(r);
     const pen = gAt(p.x, p.z, p.y + 0.6, _v[7]) - p.y; if (pen <= 0) continue;
     const nrm = _v[7], pv = _v[10].copy(car.w).cross(r).add(car.vel), vn = pv.dot(nrm);
-    const fn = Math.max(0, pen * m * 120 - vn * m * 6), vt = _v[11].copy(pv).addScaledVector(nrm, -vn);
+    const fn = clamp(pen * m * 90 - vn * m * 6, 0, m * g * 5), vt = _v[11].copy(pv).addScaledVector(nrm, -vn);
     const f = _v[13].copy(nrm).multiplyScalar(fn).addScaledVector(vt, -Math.min(fn * 0.6, vt.length() * m * 3) / Math.max(vt.length(), 1e-3));
     F.add(f); T.add(_v[14].crossVectors(r, f));
   }
@@ -1145,8 +1150,12 @@ function physStep(dt, inp) {
   if (car.winch) { const W2 = car.winch, hk = _v[5].set(0, car.mountY + 0.15, v.wb / 2 + 0.75).applyQuaternion(car.q).add(car.pos), d = _v[6].set(W2.x - hk.x, W2.y - hk.y, W2.z - hk.z), dist = d.length();
     W2.len = Math.max(3.5, W2.len - 0.9 * dt); W2.hook = hk.clone();
     if (dist > W2.len) { const f = Math.min(42000, (dist - W2.len) * 80000), fv = _v[13].copy(d).multiplyScalar(f / dist); F.add(fv); T.add(_v[14].crossVectors(_v[9].subVectors(hk, car.pos), fv)); W2.load = f; } else W2.load = 0;
-    if (dist < 4.2) { car.winch = null; flash('Winch released', 'You made it out'); } }
-  for (const p of PLAT) if (p.k === 'teeter') { p.av += (p.tau / p.I - p.av * 3) * dt; p.pitch += p.av * dt; if (p.pitch > p.max) { p.pitch = p.max; if (p.av > 0) p.av *= -0.15; } if (p.pitch < -p.max) { p.pitch = -p.max; if (p.av < 0) p.av *= -0.15; } p.tau = 0; }
+    if (dist < 4.2) { car.winch = null; $('twinch').classList.remove('on'); flash('Winch released', 'You made it out'); } }
+  for (const p of PLAT) if (p.k === 'teeter') {
+    if (p.target === undefined) p.target = p.pitch;
+    for (const q of [car.pos, ...NPCS.map(n => n.pos)]) { const dx = q.x - p.x, dz = q.z - p.z, u = dx * p.s + dz * p.c, vv = Math.abs(dx * p.c - dz * p.s);
+      if (Math.abs(u) < p.len / 2 + 0.5 && vv < p.w / 2 + 0.8 && q.y > p.base - 0.5 && q.y < p.y + 3.5 && Math.abs(u) > 0.5) { p.target = u > 0 ? -p.max : p.max; break; } }
+    p.av += ((p.target - p.pitch) * 14 - p.av * 7.5) * dt; p.av = clamp(p.av, -0.7, 0.7); p.pitch = clamp(p.pitch + p.av * dt, -p.max, p.max); if (Math.abs(p.pitch) >= p.max - 1e-4) p.av = 0; }
   for (const sz of [-0.38, 0.38]) { const p = _v[5].copy(fwd).multiplyScalar(sz * L).add(car.pos), R = Wd * 0.5;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const list = OB.get((Math.floor(p.x / 10) + a) + ',' + (Math.floor(p.z / 10) + b)); if (!list) continue;
       for (const o of list) { if (o.y0 !== undefined && (car.pos.y < o.y0 || car.pos.y > o.y1)) continue; const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), md = R + o.r; if (d >= md || d < 1e-4) continue;
@@ -1158,7 +1167,7 @@ function physStep(dt, inp) {
       const nx = dx / d, nz = dz / d; car.pos.x += nx * (md - d) * 0.5; car.pos.z += nz * (md - d) * 0.5; const vn = car.vel.x * nx + car.vel.z * nz; if (vn < 0) { car.vel.x -= nx * vn * 1.1; car.vel.z -= nz * vn * 1.1; if (vn < -3) bump(-vn); } } }
   car.vel.addScaledVector(F, dt / m);
   _qi.copy(car.q).invert(); const tl = _v[15].copy(T).applyQuaternion(_qi); tl.set(tl.x / car.I.x, tl.y / car.I.y, tl.z / car.I.z).applyQuaternion(car.q);
-  car.w.addScaledVector(tl, dt); car.w.multiplyScalar(1 - dt * 0.15);
+  car.w.addScaledVector(tl, dt); car.w.multiplyScalar(1 - dt * 0.15); if (car.w.lengthSq() > 49) car.w.setLength(7);
   car.pos.addScaledVector(car.vel, dt);
   const wl = car.w.length(); if (wl > 1e-6) { _q.setFromAxisAngle(_v[5].copy(car.w).divideScalar(wl), wl * dt); car.q.premultiply(_q).normalize(); }
   const lim = S / 2 - 8; car.pos.x = clamp(car.pos.x, -lim, lim); car.pos.z = clamp(car.pos.z, -lim, lim);
@@ -1257,7 +1266,7 @@ addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT')
   if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV') toggleWinch(); });
 addEventListener('keyup', e => keys[e.code] = false);
 let drag = null; const orbit = { yaw: 0, pitch: 0, t: 0 };
-canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+canvas.addEventListener('pointerdown', e => { if (winchAim && state.mode !== 'garage') return; drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
 addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; orbit.yaw -= (e.clientX - drag.x) * 0.006; orbit.pitch = clamp(orbit.pitch + (e.clientY - drag.y) * 0.004, -0.3, 1.0); drag.x = e.clientX; drag.y = e.clientY; orbit.t = 2; });
 addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drag = null; }); addEventListener('pointercancel', () => drag = null);
 canvas.addEventListener('wheel', e => { camDist = clamp(camDist + e.deltaY * 0.005, 0.7, 2.2); }, { passive: true });
@@ -1282,14 +1291,35 @@ function readInput() {
   return { thr, brk, steer, hb };
 }
 function cycleLights() { settings.lights = { auto: 'on', on: 'off', off: 'auto' }[settings.lights] || 'auto'; saveSet(); flash('Headlights: ' + { auto: 'Auto', on: 'On', off: 'Off' }[settings.lights]); }
+let winchAim = false;
+const aimRay = new THREE.Raycaster();
+function setAim(on) { winchAim = on; document.documentElement.classList.toggle('aiming', on); $('twinch').classList.toggle('on', on || !!car.winch); }
+function aimWinch(cx, cy) {
+  aimRay.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera); const o = aimRay.ray.origin, d = aimRay.ray.direction; let hit = null, tree = false;
+  let bestOb = null, bestScore = 1e9;
+  for (let t = 0.5; t < 160 && !hit; t += 0.3) { const px = o.x + d.x * t, py = o.y + d.y * t, pz = o.z + d.z * t, cx = Math.floor(px / 10), cz = Math.floor(pz / 10);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const list = OB.get((cx + a) + ',' + (cz + b)); if (!list) continue;
+      for (const ob of list) { if (ob.y0 !== undefined || ob.r > 3.5) continue; const gy = hAt(ob.x, ob.z), hy = py - gy; if (hy < -0.3 || hy > (ob.r > 1.2 ? ob.r * 1.6 : 11)) continue;
+        const tol = ob.r > 1.2 ? 0.8 : hy < 3 ? 1.2 : 2.6, dd = Math.hypot(px - ob.x, pz - ob.z) - ob.r; if (dd < tol && dd < bestScore) { bestScore = dd; bestOb = ob; } } }
+    const gy = gAt(px, pz, py + 0.5, _v[12]); if (py <= gy) hit = { x: px, z: pz, y: gy + 0.25 }; }
+  if (bestOb) { hit = { x: bestOb.x, z: bestOb.z, y: hAt(bestOb.x, bestOb.z) + 0.9 }; tree = true; }
+  if (!hit) { flash('Nothing there', 'Aim at the ground, a tree or a rock'); return false; }
+  if (!tree) { let best = null, bd = 3; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const list = OB.get((Math.floor(hit.x / 10) + a) + ',' + (Math.floor(hit.z / 10) + b)); if (list) for (const ob of list) { if (ob.y0 !== undefined || ob.r > 3.5) continue; const dd = Math.hypot(ob.x - hit.x, ob.z - hit.z) - ob.r; if (dd < bd) { bd = dd; best = ob; } } }
+    if (best) { hit = { x: best.x, z: best.z, y: hAt(best.x, best.z) + 0.9 }; tree = true; } }
+  const hk = _v[2].set(0, car.mountY + 0.15, car.spec.wb / 2 + 0.75).applyQuaternion(car.q).add(car.pos), dist = Math.hypot(hit.x - hk.x, hit.y - hk.y, hit.z - hk.z);
+  if (dist > 40) { flash('Too far', 'Pick a spot within 40 m'); return false; } if (dist < 3) { flash('Too close', 'Pick a spot at least 3 m away'); return false; }
+  car.winch = { ...hit, len: dist + 0.3, load: 0, stake: !tree }; setAim(false); flash('Winching', tree ? 'Strapped to ' + (hit.y > 0 ? 'the anchor' : '') + '. Ease on the gas and let it pull.' : 'Ground anchor set. Ease on the gas and let it pull.'); return true; }
+canvas.addEventListener('pointerdown', e => { if (!winchAim || state.mode === 'garage' || paused) return; e.stopImmediatePropagation(); aimWinch(e.clientX, e.clientY); }, true);
 function toggleWinch() {
-  if (car.winch) { car.winch = null; flash('Winch released'); return; }
+  if (car.winch) { car.winch = null; setAim(false); flash('Winch released'); return; }
+  if (!winchAim) { setAim(true); flash('Aim the winch', (isTouch ? 'Tap' : 'Click') + ' a tree, rock or spot within 40 m. ' + (isTouch ? 'Tap Winch' : 'Press V') + ' again for the nearest tree.'); return; }
+  setAim(false);
   const fw = _v[1].set(0, 0, 1).applyQuaternion(car.q), hk = _v[2].copy(fw).multiplyScalar(car.spec.wb / 2 + 0.75).add(car.pos); let best = null, bs = 1e9;
   for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const list = OB.get((Math.floor(hk.x / 10) + a) + ',' + (Math.floor(hk.z / 10) + b)); if (!list) continue;
     for (const o of list) { if (o.y0 !== undefined || o.r < 0.25 || o.r > 3.5) continue; const dx = o.x - hk.x, dz = o.z - hk.z, d = Math.hypot(dx, dz); if (d > 36 || d < 3) continue;
       const front = (dx * fw.x + dz * fw.z) / d, score = d * (front > 0.3 ? 1 : 2.2); if (score < bs) { bs = score; best = o; } } }
   if (!best) { flash('Nothing to winch to', 'You need a tree or rock within 35 m'); return; }
-  const dist = Math.hypot(best.x - hk.x, best.z - hk.z); car.winch = { x: best.x, z: best.z, y: hAt(best.x, best.z) + 0.9, len: dist + 0.3, load: 0 }; flash('Winching', 'Hold the gas gently and let the winch pull. Press V or Winch again to release.'); }
+  const dist = Math.hypot(best.x - hk.x, best.z - hk.z); setAim(false); car.winch = { x: best.x, z: best.z, y: hAt(best.x, best.z) + 0.9, len: dist + 0.3, load: 0 }; flash('Winching', 'Hold the gas gently and let the winch pull. Press V or Winch again to release.'); }
 function toggleLow() { if (!car.spec.low) { flash('No low range', 'This vehicle has a single-speed transfer box'); return; } if (Math.abs(car.speed) > 8) { flash('Slow down', 'Shift into low range below 30 km/h'); return; } car.low = !car.low; car.gear = 1; $('ghi').classList.toggle('on', !car.low); $('glo').classList.toggle('on', car.low); $('tlo').classList.toggle('on', car.low); }
 function recover() { let best = null, bd = 1e9; for (const p of allPts) { const d = Math.hypot(p.x - car.pos.x, p.z - car.pos.z); if (d < bd) { bd = d; best = p; } }
   const fw = _v[1].set(0, 0, 1).applyQuaternion(car.q); let x = car.pos.x, z = car.pos.z, yaw = Math.atan2(fw.x, fw.z);
@@ -1301,13 +1331,13 @@ function recover() { let best = null, bd = 1e9; for (const p of allPts) { const 
 /* ================= Camera ================= */
 let camMode = 0, camDist = 1; const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function updateCamera(dt, snap) {
-  const fw = _v[1].set(0, 0, 1).applyQuaternion(car.q); const yaw = Math.atan2(fw.x, fw.z) + orbit.yaw;
+  const RP = car.mesh.g.position, fw = _v[1].set(0, 0, 1).applyQuaternion(car.mesh.g.quaternion); const yaw = Math.atan2(fw.x, fw.z) + orbit.yaw;
   if (!drag) { orbit.t -= dt; if (orbit.t < 0) { orbit.yaw *= 1 - Math.min(1, dt * 2); orbit.pitch *= 1 - Math.min(1, dt * 2); } }
   if (camMode === 2) { const p = _v[5].set(-car.mesh.W * 0.22, 0.75, -0.2).applyQuaternion(car.q).add(car.pos); camera.position.copy(p); const l = _v[6].set(-car.mesh.W * 0.22, 0.6, 10).applyQuaternion(car.q).add(car.pos); camera.up.copy(_v[7].set(0, 1, 0).applyQuaternion(car.q)); camera.lookAt(l); return; }
   const dist = (camMode ? 13 : 7.5) * camDist * (car.spec.wb / 2.6 * 0.4 + 0.6), hgt = (camMode ? 4.5 : 2.4) * camDist + orbit.pitch * dist;
-  const tp = _v[5].set(car.pos.x - Math.sin(yaw) * dist, car.pos.y + hgt, car.pos.z - Math.cos(yaw) * dist);
+  const tp = _v[5].set(RP.x - Math.sin(yaw) * dist, RP.y + hgt, RP.z - Math.cos(yaw) * dist);
   const gh = hAt(tp.x, tp.z) + 1.0; if (tp.y < gh) tp.y = gh; if (HASWATER && tp.y < WATER + 0.6) tp.y = WATER + 0.6;
-  const k = snap ? 1 : 1 - Math.exp(-dt * 6); camPos.lerp(tp, k); camLook.lerp(_v[6].copy(car.pos).add(_v[7].set(0, 1.0, 0)), snap ? 1 : 1 - Math.exp(-dt * 12));
+  const k = snap ? 1 : 1 - Math.exp(-dt * 6); camPos.lerp(tp, k); camLook.lerp(_v[6].copy(RP).add(_v[7].set(0, 1.0, 0)), snap ? 1 : 1 - Math.exp(-dt * 12));
   camera.position.copy(camPos); camera.up.set(0, 1, 0); camera.lookAt(camLook);
 }
 
@@ -1540,8 +1570,8 @@ function stepNPCs(dt) {
     const hF = gAt(cx + ux * wb, cz + uz * wb, ref, _n[3]), hR = gAt(cx - ux * wb, cz - uz * wb, ref, _n[3]), hL = gAt(cx - rx * tr, cz - rz * tr, ref, _n[3]), hRt = gAt(cx + rx * tr, cz + rz * tr, ref, _n[3]);
     const F3 = _n[4].set(ux * wb * 2, hF - hR, uz * wb * 2).normalize(), R3 = _n[5].set(rx * tr * 2, hRt - hL, rz * tr * 2).normalize(), U3 = _n[6].crossVectors(F3, R3).normalize().negate();
     if (U3.y < 0) U3.negate(); const X3 = _n[7].crossVectors(U3, F3).normalize();
-    _m4.makeBasis(X3.negate(), U3, F3); n.mesh.g.quaternion.setFromRotationMatrix(_m4);
-    n.y = (hF + hR + hL + hRt) / 4 + n.spec.R - wcy; n.mesh.g.position.set(cx, n.y, cz); n.pos.set(cx, n.y, cz); n.cpos = n.mesh.g.position; n.fwd.set(ux, 0, uz);
+    _m4.makeBasis(X3.negate(), U3, F3); _q.setFromRotationMatrix(_m4); if (n.init) n.mesh.g.quaternion.slerp(_q, Math.min(1, dt * 7)); else n.mesh.g.quaternion.copy(_q);
+    const ty = (hF + hR + hL + hRt) / 4 + n.spec.R - wcy; n.y = n.init ? lerp(n.y, ty, Math.min(1, dt * 12)) : ty; n.init = 1; n.mesh.g.position.set(cx, n.y, cz); n.pos.set(cx, n.y, cz); n.cpos = n.mesh.g.position; n.fwd.set(ux, 0, uz);
     n.spin += n.spd * dt / n.spec.R; n.mesh.wheels.forEach(w => { w.spin.rotation.x = n.spin; w.g.position.y = wcy; });
     for (const ax of n.mesh.axles) { const Lw = n.mesh.wheels.find(w => w.sx < 0 && w.sz === ax.sz).g.position, Rw = n.mesh.wheels.find(w => w.sx > 0 && w.sz === ax.sz).g.position;
       if (ax.solid) { link(ax.ax, _a.copy(Lw).setX(Lw.x + 0.08), _v[14].copy(Rw).setX(Rw.x - 0.08)); ax.diff.position.copy(Lw).add(Rw).multiplyScalar(0.5); ax.diff.position.x += 0.12; }
@@ -1572,22 +1602,25 @@ function stepWaterFx() {
 const clock = new THREE.Clock(); let acc = 0, showAng = 0;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 function link(mesh, a, b, r = 1) { const d = _b.copy(b).sub(a), L = d.length(); mesh.position.copy(a).addScaledVector(d, 0.5); mesh.scale.set(r, L, r); mesh.quaternion.setFromUnitVectors(_up, d.divideScalar(L || 1)); }
+const prevPos = new THREE.Vector3(), prevQ = new THREE.Quaternion();
 function syncMesh() {
-  const m = car.mesh; m.g.position.copy(car.pos); m.g.quaternion.copy(car.q);
+  const m = car.mesh, al = clamp(acc * 240, 0, 1); if (prevPos.lengthSq() && prevPos.distanceToSquared(car.pos) < 4) { m.g.position.lerpVectors(prevPos, car.pos, al); m.g.quaternion.slerpQuaternions(prevQ, car.q, al); } else { m.g.position.copy(car.pos); m.g.quaternion.copy(car.q); }
   m.wheels.forEach((wh, n) => { wh.g.position.y = car.mountY - (wh.len ?? car.rest); wh.g.rotation.y = wh.front ? car.steer : 0; wh.spin.rotation.x = car.spinAng[n]; });
   for (const a of m.axles) { const L = m.wheels.find(w => w.sx < 0 && w.sz === a.sz).g.position, Rr = m.wheels.find(w => w.sx > 0 && w.sz === a.sz).g.position;
     if (a.solid) { link(a.ax, _a.copy(L).setX(L.x + 0.08), _v[14].copy(Rr).setX(Rr.x - 0.08)); a.diff.position.copy(L).add(Rr).multiplyScalar(0.5); a.diff.position.x += 0.12; }
     else a.arms.forEach((arm, i) => { const w = i ? Rr : L, inner = _v[13].set((i ? 1 : -1) * 0.25, car.mountY - 0.15, w.z); link(arm, inner, w); }); }
 }
-let hudT = 0;
+let hudT = 0, cullT = 0, perfT = 0, perfN = 0;
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (loading) return;
+  cullT -= dt; if (cullT < 0) { cullT = 0.4; const cp = camera.position; for (const t of VEGT) t.im.visible = (!t.grass || settings.q) && Math.hypot(t.x - cp.x, t.z - cp.z) < t.far; }
+  perfT += dt; perfN++; if (perfT > 2.5) { const ms = perfT / perfN * 1000; if (ms > 38 && dynScale > 0.6) { dynScale -= 0.15; resize(); } else if (ms < 18 && dynScale < 1) { dynScale = Math.min(1, dynScale + 0.1); resize(); } perfT = 0; perfN = 0; }
   if (!paused || NET.role) {
     const inp = state.mode === 'garage' || paused ? { thr: 0, brk: 0.3, steer: 0, hb: true } : readInput();
     if (state.race && state.race.t < 0) { inp.thr = 0; inp.brk = 0; inp.hb = true; }
-    acc += dt; let n = 0; while (acc > 1 / 240 && n < 24) { physStep(1 / 240, inp); acc -= 1 / 240; n++; } if (n >= 24) acc = 0;
+    acc += dt; let n = 0; while (acc > 1 / 240 && n < 30) { prevPos.copy(car.pos); prevQ.copy(car.q); physStep(1 / 240, inp); acc -= 1 / 240; n++; } if (n >= 30) acc = 0;
     if (state.mode !== 'garage') {
       stepRace(dt); stepTracks(); netTick(dt);
       if (car.contacts === 0) car.air = (car.air || 0) + dt; else { if (car.air > 0.6) flash('Big air!', car.air.toFixed(1) + ' seconds'); car.air = 0; }
@@ -1633,7 +1666,7 @@ pick(sel); renderer.compile(scene, camera);
 $('load').classList.add('hide'); $('garage').classList.remove('hide');
 frame();
 { const j = new URLSearchParams(location.search).get('join'); if (j) { $('lobby').classList.remove('hide'); $('lcode').value = j.toUpperCase(); lmsg('Type your name, then press Join.'); } }
-window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
+window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, get OB() { return OB; }, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
 </script>
 </body>
 </html>

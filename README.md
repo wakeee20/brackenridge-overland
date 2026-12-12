@@ -35,7 +35,7 @@ Every map has three trails: a loop and two point-to-point routes. Pick one in th
 | A / D | Slide the steering pad | Steer |
 | Space | HB | Handbrake |
 | L | LO | Toggle low range (below 30 km/h) |
-| V | Winch | Winch to the nearest tree or rock (press again to release) |
+| V | Winch | Aim the winch: click or tap a tree, rock or spot within 40 m. Press again for the nearest tree, or to release |
 | H | Lights | Headlights: Auto, On or Off |
 | C | Cam | Change camera |
 | R | Reset | Recover the vehicle |
