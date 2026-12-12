@@ -161,13 +161,13 @@ html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch
   <div id="msg"></div>
   <canvas id="mini" width="340" height="340"></canvas>
   <div id="terr"></div>
-  <div id="help"><b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> handbrake<br><b>L</b> low range · <b>V</b> winch · <b>H</b> lights<br><b>E</b> get out · <b>C</b> camera · <b>R</b> recover · <b>Esc</b> menu · Drag the mouse to look around · gamepad works</div>
+  <div id="help"><b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> handbrake<br><b>L</b> low range · <b>V</b> winch · <b>H</b> lights<br><b>P</b> park · <b>E</b> get out · <b>C</b> camera · <b>R</b> recover · <b>Esc</b> menu · Drag the mouse to look around · gamepad works</div>
   <div id="speed"><div id="spd">0</div><div id="unit">km/h</div><div id="rpm"><i id="rpmi"></i></div><div id="gear"><span id="gnum">1</span><span id="ghi" class="on">HI</span><span id="glo">LO</span></div></div>
 </div>
 <div id="touch" class="hide">
   <div id="tsteer"><div id="ttrack"></div><div id="tknob">◀ ▶</div></div>
   <button id="tb" class="pedal">Brake</button><button id="tg" class="pedal go">Gas</button>
-  <div id="tside"><button id="thb">HB</button><button id="tlo">LO</button><button id="tout">Out</button><button id="tfire">Fire</button><button id="tsleep">Sleep</button><button id="twinch">Winch</button><button id="tlights">Lights</button><button id="tcam">Cam</button><button id="trec">Reset</button><button id="tm">☰</button></div>
+  <div id="tside"><button id="thb">HB</button><button id="tlo">LO</button><button id="tpark">P</button><button id="tout">Out</button><button id="tfire">Fire</button><button id="tsleep">Sleep</button><button id="twinch">Winch</button><button id="tlights">Lights</button><button id="tcam">Cam</button><button id="trec">Reset</button><button id="tm">☰</button></div>
 </div>
 
 <style>
@@ -195,9 +195,10 @@ html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = id => document.getElementById(id);
 const step = (t, p) => new Promise(r => { $('lmsg').textContent = t; $('lbar').style.width = p + '%'; setTimeout(r, 30); });
@@ -291,7 +292,7 @@ const MAPS = {
   classify(x,z,h,sl,tm,mm,rm,under,dr){ if(under)return 6; if(h<1.4&&dr<40)return 4; if(h>62+10*fbm(x*.02,z*.02,2))return 5; if(rm>.35||sl>.75)return 3;
     if(mm>.4||(tm>.4&&fbm(x*.03,z*.03,2)>.3))return 2; if(tm>.35)return 1; return 0; },
   pal:[[.25,.33,.14],[.36,.27,.17],[.17,.12,.08],[.40,.38,.35],[.60,.53,.40],[.90,.92,.95],[.36,.34,.30],[.7,.82,.9],[.8,.82,.86]],
-  veg:[{k:'pine',n:3800,on:{0:1},hi:25,hue:[.30,.05],lum:[.12,.06]},{k:'broad',n:1800,on:{0:1},hue:[.22,.07],lum:[.16,.07]},{k:'bush',n:2500,on:{0:1},hue:[.2,.08],lum:[.14,.06]},
+  veg:[{k:'stump',n:160,on:{0:1}},{k:'pine',n:3800,on:{0:1},hi:25,hue:[.30,.05],lum:[.12,.06]},{k:'broad',n:1800,on:{0:1},hue:[.22,.07],lum:[.16,.07]},{k:'bush',n:2500,on:{0:1},hue:[.2,.08],lum:[.14,.06]},
        {k:'rock',n:900,on:{3:1,0:.05,6:1,4:1}},{k:'grass',n:30000,on:{0:1},hue:[.2,.05],lum:[.2,.08]}]},
  farm:{name:'Green Farmland',sub:'Fields, walls, a village',tod:'Morning',fog:1,water:0,fields:1,
   trails:[{name:'Farm Loop',loop:1,pts:[[-280,-120],[-180,-260],[0,-300],[150,-250],[250,-120],[280,60],[200,240],[30,300],[-150,280],[-290,150]]},
@@ -364,7 +365,7 @@ const MAPS = {
   classify(x,z,h,sl,tm,mm,rm,under){ if(under)return 6; if(featH(x,z)>0.06)return 1; if(rm>.35||sl>1.0)return 3; if(mm>.4)return 2; if(tm>.3)return 1; return 0; },
   tint(x,z,c){ const f=featH(x,z); if(f>0.06) return [.5,.34,.22].map(q=>q*(0.9+0.1*Math.min(1,f/3))); const n=fbm(x*.03+3,z*.03,2); return n>0.05?c.map((q,k)=>lerp(q,[.30,.23,.13][k],Math.min(1,(n-0.05)*3))):c; },
   pal:[[.17,.25,.1],[.36,.27,.17],[.16,.11,.07],[.42,.41,.38],[.55,.48,.36],[.90,.92,.95],[.40,.39,.36],[.7,.82,.9],[.8,.82,.86]],
-  veg:[{k:'pine',n:9500,on:{0:1},dense:1,hue:[.31,.04],lum:[.1,.05]},{k:'bush',n:3500,on:{0:1},hue:[.27,.06],lum:[.11,.05]},{k:'rock',n:500,on:{3:1,0:.02}},{k:'grass',n:9000,on:{0:1},hue:[.25,.05],lum:[.14,.05]}]},
+  veg:[{k:'stump',n:220,on:{0:1}},{k:'pine',n:9500,on:{0:1},dense:1,hue:[.31,.04],lum:[.1,.05]},{k:'bush',n:3500,on:{0:1},hue:[.27,.06],lum:[.11,.05]},{k:'rock',n:500,on:{3:1,0:.02}},{k:'grass',n:9000,on:{0:1},hue:[.25,.05],lum:[.14,.05]}]},
  camp:{name:'The Long Trail',sub:'5 km, campsites, day and night',tod:'Golden',cycle:1,fog:1.1,water:0,
   trails:[{name:'Long Trail',pts:(()=>{const P=[],Z=[-380,-230,-80,70,220,370];Z.forEach((z,i)=>{for(let k=0;k<=5;k++){const x=-320+k*128;P.push([i%2?-x:x,z+(k%2?12:-12)*(k>0&&k<5?1:0)]);}});return P;})()},
           {name:'Lakeside Loop',loop:1,pts:[[-330,130],[-300,50],[-200,30],[-150,90],[-160,200],[-230,250],[-320,220]]}],
@@ -374,7 +375,7 @@ const MAPS = {
   height(x,z,tm){ return 8+14*fbm(x*.0032,z*.0032,4)+6*fbm(x*.011,z*.011,3)+edge(x,z,100)+1.8*fbm(x*.05,z*.05,3)*(1-.75*tm); },
   classify(x,z,h,sl,tm,mm,rm,under,dr){ if(under)return 6; if(h<1.3&&dr<38)return 6; if(rm>.35||sl>.8)return 3; if(mm>.4)return 2; if(tm>.35)return 1; if(h>60)return 3; return 0; },
   pal:[[.24,.34,.14],[.38,.29,.18],[.17,.12,.08],[.42,.41,.38],[.6,.53,.4],[.9,.92,.95],[.38,.36,.31],[.7,.82,.9],[.8,.82,.86]],
-  veg:[{k:'pine',n:4200,on:{0:1},hue:[.31,.04],lum:[.11,.05]},{k:'broad',n:1400,on:{0:1},hue:[.22,.07],lum:[.15,.06]},{k:'bush',n:2600,on:{0:1},hue:[.23,.07],lum:[.13,.05]},
+  veg:[{k:'stump',n:300,on:{0:1}},{k:'pine',n:4200,on:{0:1},hue:[.31,.04],lum:[.11,.05]},{k:'broad',n:1400,on:{0:1},hue:[.22,.07],lum:[.15,.06]},{k:'bush',n:2600,on:{0:1},hue:[.23,.07],lum:[.13,.05]},
        {k:'rock',n:900,on:{3:1,0:.03,6:1}},{k:'grass',n:26000,on:{0:1},hue:[.22,.05],lum:[.19,.07]}]},
  alpine:{name:'Frozen Pass',sub:'Snow, a frozen lake, cabins',tod:'Morning',fog:1.3,fogTint:0xdfe6ee,water:0,ice:true,weather:'snow',
   trails:[{name:'Mountain Loop',loop:1,pts:[[-300,-200],[-150,-290],[20,-260],[170,-180],[255,-20],[225,150],[120,250],[-40,260],[-200,200],[-290,60],[-330,-80]]},
@@ -638,7 +639,7 @@ const bladeTex = (() => { const c = document.createElement('canvas'); c.width = 
 
 /* ================= World build ================= */
 let terrain, minimapImg;
-function disposeWorld() { world.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== WINMAT) [].concat(o.material).forEach(m => m.dispose()); }); world.clear(); OB.clear(); gates = []; }
+function disposeWorld() { world.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material && o.material !== WINMAT) [].concat(o.material).forEach(m => { if (!m.userData.keep) m.dispose(); }); }); world.clear(); OB.clear(); gates = []; }
 function buildTerrain() {
   const W = N + 1, pos = new Float32Array(W * W * 3), col = new Float32Array(W * W * 3), uv = new Float32Array(W * W * 2), C = MAP.pal;
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
@@ -680,7 +681,16 @@ function mergeGeos(gs) { let total = 0; gs = gs.map(g => g.index ? g.toNonIndexe
   const p = new Float32Array(total * 3), nn = new Float32Array(total * 3); let o = 0; gs.forEach(g => { if (!g.attributes.normal) g.computeVertexNormals(); p.set(g.attributes.position.array, o * 3); nn.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; });
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(p, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); return out; }
 function jitter(g, a) { const p = g.attributes.position, map = new Map(); for (let n = 0; n < p.count; n++) { const key = p.getX(n).toFixed(3) + p.getY(n).toFixed(3) + p.getZ(n).toFixed(3); let d = map.get(key); if (d === undefined) { d = 1 + (Math.random() - 0.5) * 2 * a; map.set(key, d); } p.setXYZ(n, p.getX(n) * d, p.getY(n) * d, p.getZ(n) * d); } g.computeVertexNormals(); return g; }
-function species(k, sp) {
+function species(k, sp, far) {
+  if (far) return species0(k, sp);
+  const FOREST = ['valley', 'farm', 'jungle', 'park', 'camp'].includes(MAPID);
+  if (k === 'pine' && !sp.snowy && ASSETS.pine) return { parts: assetParts('pine', { h: 12.5 }).map(p => ({ ...p, t: 1 })), ob: 0.35, lod: sp.dense ? 70 : 100 };
+  if (k === 'rock' && ASSETS.rock1 && ASSETS.rock2) return { variants: [assetParts('rock1', { w: 2.1, mid: 1 }), assetParts('rock2', { w: 2.1, mid: 1 })].map(v => v.map(p => ({ ...p, rt: 1 }))), ob: 0.85, rock: 1, lod: 120 };
+  if (k === 'bush' && FOREST && !sp.dry && ASSETS.fern) return { parts: assetParts('fern', { w: 1.9 }).map(p => ({ ...p, ft: 1 })), ob: 0, shadow: false, lod: 70 };
+  if (k === 'stump') return ASSETS.stump ? { parts: assetParts('stump', { h: 1.7 }).map(p => ({ ...p, t: 1 })), ob: 0.25, nearOnly: 130 } : null;
+  return species0(k, sp);
+}
+function species0(k, sp) {
   const bark = new THREE.MeshStandardMaterial({ color: k === 'dead' ? 0x8a7a66 : 0x4a3626, roughness: 1 }), leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true });
   if (k === 'pine') { const cs = [[3.0, 5, 3.2], [2.4, 4.4, 5.6], [1.7, 3.8, 7.8], [1.0, 3, 9.8]].map(g => jitter(new THREE.ConeGeometry(g[0], g[1], 9).translate(0, g[2], 0), 0.08));
     const parts = [{ g: new THREE.CylinderGeometry(0.22, 0.32, 3, 6).translate(0, 1.5, 0), m: bark }, { g: mergeGeos(cs), m: leaf, c: 1 }];
@@ -709,7 +719,7 @@ function buildNature() {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), vs = new THREE.Vector3(), vp = new THREE.Vector3(), c = new THREE.Color();
   const starts = MAP.trails.map(t => t.pts[0]);
   for (const sp of MAP.veg) {
-    const def = species(sp.k, sp), arr = [], isGrass = !!def.grass;
+    const def = species(sp.k, sp); if (!def) continue; const arr = [], isGrass = !!def.grass;
     for (let n = 0; n < sp.n * 8 && arr.length < sp.n; n++) {
       const x = (rnd() - 0.5) * (S - 30), z = (rnd() - 0.5) * (S - 30), t = surfAt(x, z), h = hAt(x, z);
       if (rnd() > (sp.on[t] || 0)) continue;
@@ -726,18 +736,24 @@ function buildNature() {
       arr.push([x, h, z, s, rnd() * 6.28]);
     }
     if (!arr.length) continue;
-    const tiles = new Map(); for (const a of arr) { const k = Math.floor((a[0] + 500) / 125) + ',' + Math.floor((a[2] + 500) / 125); (tiles.get(k) || tiles.set(k, []).get(k)).push(a); }
-    for (const part of def.parts) for (const tarr of tiles.values()) {
+    const TS = def.lod || def.nearOnly ? 62.5 : 125, tiles = new Map(); for (const a of arr) { const k = Math.floor((a[0] + 500) / TS) + ',' + Math.floor((a[2] + 500) / TS); (tiles.get(k) || tiles.set(k, []).get(k)).push(a); }
+    const fdef = def.lod ? species(sp.k, sp, true) : null, sets = [[def.variants || [def.parts], def.lod || def.nearOnly || 0, 0]]; if (fdef) sets.push([[fdef.parts], 0, def.lod]);
+    for (const [vars, nearFar, nearMin] of sets)
+    for (let vi2 = 0; vi2 < vars.length; vi2++) for (const part of vars[vi2]) for (const tall of tiles.values()) {
+      const tarr = vars.length > 1 ? tall.filter((a, n) => n % vars.length === vi2) : tall; if (!tarr.length) continue; let sd2 = seed; seed = (tarr[0][0] * 1000 + tarr.length) | 0;
       const im = new THREE.InstancedMesh(part.g, part.m, tarr.length);
       tarr.forEach((a, n) => {
         if (def.rock) { e.set(rnd(), a[4], rnd() * 0.4); q.setFromEuler(e); vs.set(a[3] * (0.8 + rnd() * 0.5), a[3], a[3]); vp.set(a[0], a[1] - a[3] * 0.25, a[2]); }
         else { e.set(isGrass ? 0 : (rnd() - .5) * 0.06, a[4], isGrass ? 0 : (rnd() - .5) * 0.06); q.setFromEuler(e); vs.set(a[3], a[3] * (isGrass ? 0.7 + rnd() * 0.6 : 1), a[3]); vp.set(a[0], a[1] - (isGrass ? 0.05 : 0.2), a[2]); }
         m4.compose(vp, q, vs); im.setMatrixAt(n, m4);
         if (part.c) { const [h0, hr] = sp.hue || [.25, .05], [l0, lr] = sp.lum || [.15, .05]; im.setColorAt(n, c.setHSL(h0 + rnd() * hr, sp.dry ? 0.25 : isGrass ? 0.45 : 0.4, l0 + rnd() * lr)); }
+        if (part.t) { const v = 0.82 + rnd() * 0.3; im.setColorAt(n, c.setRGB(v, v, v * 0.96)); }
+        if (part.ft) { const v = 0.75 + rnd() * 0.3; im.setColorAt(n, c.setRGB(0.6 * v, 0.72 * v, 0.5 * v)); }
+        if (part.rt) { const v = 0.8 + rnd() * 0.3; im.setColorAt(n, sp.red ? c.setRGB(1.25 * v, 0.72 * v, 0.52 * v) : MAPID === 'alpine' ? c.setRGB(0.85 * v, 0.88 * v, 0.93 * v) : c.setRGB(v, 0.97 * v, 0.9 * v)); }
         if (part.rc) im.setColorAt(n, sp.red ? c.setHSL(0.04 + rnd() * .02, 0.45, 0.32 + rnd() * 0.1) : MAPID === 'alpine' ? c.setHSL(0.6, 0.04, 0.3 + rnd() * 0.1) : c.setHSL(0.08, 0.05, 0.36 + rnd() * 0.12));
       });
       im.castShadow = def.shadow !== false; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere();
-      world.add(im); VEGT.push({ im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, far: isGrass ? 170 : def.rock ? 480 : 560, grass: isGrass }); if (isGrass) { grassMesh.push(im); im.visible = !!settings.q; }
+      seed = sd2; world.add(im); VEGT.push({ im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, far: nearFar || (isGrass ? 170 : def.rock ? 480 : 560), near: nearMin, grass: isGrass }); if (isGrass) { grassMesh.push(im); im.visible = !!settings.q; }
     }
     if (def.ob) arr.forEach(a => { if (!def.rock || a[3] > 1.1) addOb(a[0], a[2], def.ob * a[3] + (def.rock ? 0 : 0.15)); });
   }
@@ -813,6 +829,13 @@ function buildBuildings() {
       box(0.08, 1.6, 0.08, 0, 6.6, 0, '#5a5a5a'); box(0.9, 0.5, 0.04, 0.45, 7.1, 0, tc); box(1.6, 2.1, 0.1, 0, 1.05, 4.0, '#3a2a20'); continue; }
     if (st === 'arch') { for (const sx of [-1, 1]) { box(1.5, 7.2, 1.5, sx * 9.5, 3.6, 0, '#2a2a2a'); box(1.7, 0.4, 1.7, sx * 9.5, 7.3, 0, '#f07a1a'); }
       box(20.5, 1.8, 0.5, 0, 6.5, 0, '#f07a1a'); for (let k = 0; k < 20; k++) for (const r2 of [0, 1]) box(1.0, 0.45, 0.06, -9.5 + k, 5.85 + r2 * 0.45, 0.28, (k + r2) % 2 ? '#111111' : '#f2f2f2'); continue; }
+    if (st === 'campsite' && ASSETS.campfire && ASSETS.table) { box(0.18, 2.2, 0.18, 6.5, 1.1, 7, '#5e4329'); box(1.6, 0.9, 0.1, 6.5, 2.0, 7.1, '#6b4f33');
+      const P2 = (lx, lz) => [b.x + lx * Math.cos(b.yaw) + lz * Math.sin(b.yaw), b.z - lx * Math.sin(b.yaw) + lz * Math.cos(b.yaw)];
+      { const [x, z] = P2(0, 3); world.add(propMesh('campfire', CAMPFIRE_O, x, b.y, z, b.yaw)); } { const [x, z] = P2(-5, -2); world.add(propMesh('table', { h: 0.74, rotY: Math.PI / 2 }, x, b.y, z, b.yaw)); }
+      FIRE_RINGS.push({ x: b.x + Math.sin(b.yaw) * 3, z: b.z + Math.cos(b.yaw) * 3, y: b.y + 0.05, num: b.num, lit: false, model: 1 });
+      SIGNS.push({ x: b.x + Math.cos(b.yaw) * 6.5 + Math.sin(b.yaw) * 7.16, z: b.z - Math.sin(b.yaw) * 6.5 + Math.cos(b.yaw) * 7.16, y: b.y + 2.0, yaw: b.yaw, txt: 'Camp ' + b.num }); continue; }
+    if (st === 'cabin' && ASSETS.cabin) { const parts = assetParts('cabin', { w: 1, rotY: -Math.PI / 2 }), k = Math.min(w / parts.size.x, d / parts.size.z) * 0.98;
+      const pm = propMesh('cabin', { w: 1, rotY: -Math.PI / 2 }, b.x, b.y - 0.05, b.z, b.yaw); pm.scale.setScalar(k); world.add(pm); continue; }
     if (st === 'campsite') { for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, g = new THREE.DodecahedronGeometry(0.28, 0); g.scale(1, 0.7, 1); g.translate(Math.cos(a) * 0.95, 0.12, 3 + Math.sin(a) * 0.95); push(g, '#7d7a72'); }
       box(1.9, 0.05, 1.9, 0, 0.02, 3, '#2a2420');
       box(2.4, 0.08, 0.9, -5, 0.78, -2, '#8a6a46'); for (const sz of [-0.75, 0.75]) box(2.4, 0.06, 0.3, -5, 0.45, -2 + sz, '#7c5e3c'); for (const sx of [-0.95, 0.95]) for (const sz of [-0.3, 0.3]) box(0.1, 0.8, 0.1, -5 + sx, 0.4, -2 + sz, '#5e4329');
@@ -900,7 +923,7 @@ function buildBuildings() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.position.set(sg.x, sg.y, sg.z); m.rotation.y = sg.yaw; world.add(m); }
   // colliders around each footprint
   for (const b of BUILD) { if (b.style === 'lighthouse' || b.style === 'tower') { addOb(b.x, b.z, b.style === 'tower' ? 2.6 : 2.4); continue; }
-    if (b.style === 'campsite') { const c = Math.cos(b.yaw), s2 = Math.sin(b.yaw), P2 = (lx, lz) => [b.x + lx * c + lz * s2, b.z - lx * s2 + lz * c]; for (const [lx, lz, r] of [[-5.8, -2, 0.7], [-4.2, -2, 0.7], [6.5, 7, 0.3]]) { const [x, z] = P2(lx, lz); addOb(x, z, r); } continue; }
+    if (b.style === 'campsite') { const c = Math.cos(b.yaw), s2 = Math.sin(b.yaw), P2 = (lx, lz) => [b.x + lx * c + lz * s2, b.z - lx * s2 + lz * c]; for (const [lx, lz, r] of [[-6.1, -2, 0.75], [-5, -2, 0.75], [-3.9, -2, 0.75], [6.5, 7, 0.3]]) { const [x, z] = P2(lx, lz); addOb(x, z, r); } continue; }
     if (b.style === 'arch') { for (const sx of [-1, 1]) addOb(b.x + sx * 9.5 * Math.cos(b.yaw), b.z - sx * 9.5 * Math.sin(b.yaw), 1.1); continue; }
     if (b.style === 'tent') { addOb(b.x, b.z, 4.2); continue; }
     if (b.style === 'ferris') { for (const sx of [-2.6, 2.6]) for (const sz of [-6, 6]) addOb(b.x + sx * Math.cos(b.yaw) + sz * Math.sin(b.yaw), b.z - sx * Math.sin(b.yaw) + sz * Math.cos(b.yaw), 0.8); addOb(b.x, b.z, 2.0); continue; }
@@ -930,10 +953,28 @@ function extrude(pts, width, mat, o = {}) {
   g.deleteAttribute('uv'); g = toCreasedNormals(g, 0.6);
   const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m;
 }
+const CAMPFIRE_O = { h: 1.9 };
 const quad = (a, c, b, n = 5) => { const out = []; for (let k = 1; k <= n; k++) { const t = k / n; out.push([(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]]); } return out; };
-const MODELS = {};
+const MODELS = {}, ASSETS = {}, APARTS = {};
+const ASSET_FILES = ['hiker', 'pine', 'rock1', 'rock2', 'fern', 'stump', 'campfire', 'chair', 'table', 'tent', 'cabin'];
+function keep(o) { o.traverse(m => { if (m.geometry) m.geometry.userData.keep = 1; if (m.material) [].concat(m.material).forEach(x => x.userData.keep = 1); }); return o; }
+function floatGeo(g) { for (const k of Object.keys(g.attributes)) { const a = g.attributes[k]; if (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute) continue;
+  const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent ? a.getComponent(i, j) : [a.getX, a.getY, a.getZ, a.getW][j].call(a, i); g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); } return g; }
+// Bakes a static model into parts {g, m}, sitting on y=0 (or centred), scaled so its height (or width) matches.
+function assetParts(name, o = {}) { const key = name + JSON.stringify(o); if (APARTS[key]) return APARTS[key]; const sc = ASSETS[name]; if (!sc) return null;
+  sc.updateMatrixWorld(true); const byM = new Map(); sc.traverse(m => { if (!m.isMesh || Array.isArray(m.material)) return; let g = floatGeo(m.geometry.clone()); g.applyMatrix4(m.matrixWorld); if (o.rotY) g.rotateY(o.rotY);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); if (!g.attributes.normal) g.computeVertexNormals(); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.morphAttributes = {}; g = g.index ? g.toNonIndexed() : g; (byM.get(m.material) || byM.set(m.material, []).get(m.material)).push(g); });
+  const parts = [...byM].map(([mat, gs]) => ({ g: gs.length > 1 ? mergeGeometries(gs) : gs[0], m: mat }));
+  const bb = new THREE.Box3(); parts.forEach(p => { p.g.computeBoundingBox(); bb.union(p.g.boundingBox); }); const sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+  const k = o.h ? o.h / sz.y : o.w ? o.w / Math.max(sz.x, sz.z) : 1; parts.forEach(p => { p.g.translate(-c.x, o.mid ? -c.y : -bb.min.y, -c.z); p.g.scale(k, k, k); p.g.computeBoundingSphere(); p.g.userData.keep = 1; [].concat(p.m).forEach(x => x.userData.keep = 1); });
+  parts.size = sz.multiplyScalar(k); return APARTS[key] = parts; }
+function propMesh(name, o, x, y, z, yaw) { const parts = assetParts(name, o); if (!parts) return null; const g = new THREE.Group(); for (const p of parts) { const m = new THREE.Mesh(p.g, p.m); m.castShadow = true; m.receiveShadow = true; g.add(m); } g.position.set(x, y, z); g.rotation.y = yaw || 0; return g; }
 async function loadModels() {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  await Promise.all(ASSET_FILES.map(async n => { try { const b64 = (await import(new URL('m_' + n + '.js', location.href).href)).default, bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const gl = await loader.parseAsync(bin.buffer, ''); ASSETS[n] = gl.scene; if (gl.animations.length) ASSETS[n + '_anim'] = gl.animations;
+    gl.scene.traverse(m => { if (!m.isMesh) return; [].concat(m.material).forEach(x => { x.envMapIntensity = 0.6; if (x.map) x.map.anisotropy = 4; }); }); } catch (e) { console.warn('asset', n, e); } }));
   for (const v of VEH.filter(v => v.model)) { try { const b64 = (await import(new URL(v.model, location.href).href)).default, bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     MODELS[v.model] = (await loader.parseAsync(bin.buffer, '')).scene; } catch (e) { console.warn('model', e); v.missing = 1; } }
   for (let i = VEH.length - 1; i >= 0; i--) if (VEH[i].missing) VEH.splice(i, 1);
@@ -1121,7 +1162,7 @@ function setupCar(v) {
   car.I.set(v.mass / 12 * (Ht * Ht + L * L) * 0.9, v.mass / 12 * (Wd * Wd + L * L), v.mass / 12 * (Wd * Wd + Ht * Ht) * 0.8);
   car.rest = v.trav + 0.12; car.mountY = -(v.yOff) + v.trav * 0.5 + 0.1;
   const mw = v.mass / 4, f = 1.45; car.k = mw * (2 * Math.PI * f) ** 2; car.c = 2 * 0.42 * Math.sqrt(car.k * mw);
-  car.stalled = false; car.low = false; car.gear = 1; car.shiftT = 0; car.winch = null; car.intake = 0;
+  car.stalled = false; car.low = false; car.park = false; car.gear = 1; car.shiftT = 0; car.winch = null; car.intake = 0;
 }
 function placeCar(x, z, yaw) {
   const v = car.spec, h = hAt(x, z); car.pos.set(x, h + v.R + v.cl + 0.6, z); car.vel.set(0, 0, 0); car.w.set(0, 0, 0);
@@ -1135,7 +1176,7 @@ function physStep(dt, inp) {
   const F = _v[3].set(0, -m * g, 0), T = _v[4].set(0, 0, 0);
   const vlongCar = car.vel.dot(fwd); car.speed = vlongCar;
   const lowF = car.low ? 2.6 : 1, vmax = v.vmax / 3.6 / (car.low ? 2.8 : 1), P = v.kw * 1000;
-  let thr = inp.thr, brk = inp.brk, rev = false;
+  let thr = inp.thr, brk = inp.brk, rev = false; const park = !!inp.park; if (park) { thr = 0; brk = 0; }
   if (brk > 0.1 && vlongCar < 0.8 && thr < 0.1) { rev = true; thr = brk * 0.6; brk = 0; }
   car.brkIn = brk; car.rev = rev;
   if (car.stalled) thr = 0;
@@ -1172,10 +1213,13 @@ function physStep(dt, inp) {
     wf.addScaledVector(nrm, -wf.dot(nrm)).normalize();
     const wl = _v[12].crossVectors(nrm, wf).normalize(), vL = pv.dot(wf), vS = pv.dot(wl);
     let Fx = drive / 4;
+    if (park) Fx = -Math.sign(vL) * Math.min(mu * Fz * 1.2, Math.abs(vL) * m * 3);
+    else {
     if (brk > 0) Fx -= Math.sign(vL) * Math.min(brk * m * g * 0.25, Math.abs(vL) * m * 2);
     if (inp.hb && !wh.front) Fx -= Math.sign(vL) * Math.min(m * g * 0.3, Math.abs(vL) * m * 2);
     Fx -= vL * roll * Fz * (st === 2 ? 0.12 : 0.03) + Math.sign(vL) * Math.min(Math.abs(vL) * 400, roll * Fz);
     if (thr < 0.05 && !rev && brk < 0.05) Fx -= Math.sign(vL) * Math.min(Math.abs(vL) * m * 0.4, m * g * 0.04 * (car.low ? 3 : 1));
+    }
     const sa = vS / Math.max(Math.abs(vL), 2.5);
     let Fy = -mu * Fz * clamp(sa / 0.13, -1, 1); if (inp.hb && !wh.front) Fy *= 0.45;
     const lim = mu * Fz, tot = Math.hypot(Fx, Fy); let slip = 0;
@@ -1185,6 +1229,10 @@ function physStep(dt, inp) {
     F.add(f); T.add(_v[14].crossVectors(rc, f));
     car.spinAng[n] += (vL + (slip > 0.3 ? Math.sign(drive) * slip * 3 : 0)) / v.R * dt;
   });
+  if (park && contacts >= 2) { if (!car.parkAt) car.parkAt = car.pos.clone(); const dx = car.pos.x - car.parkAt.x, dz = car.pos.z - car.parkAt.z;
+    if (Math.hypot(dx, dz) > 1.5) car.parkAt.set(car.pos.x, 0, car.pos.z);
+    let fx = -(dx * m * 30 + car.vel.x * m * 10), fz = -(dz * m * 30 + car.vel.z * m * 10); const fl = Math.hypot(fx, fz), lim = m * g * 0.75 * contacts / 4; if (fl > lim) { fx *= lim / fl; fz *= lim / fl; }
+    F.x += fx; F.z += fz; car.w.y *= 1 - Math.min(1, dt * 8); } else car.parkAt = null;
   car.contacts = contacts; car.slip = slipSum / 4;
   let best = 0; surfSum.forEach((c, k) => { if (c > surfSum[best]) best = k; }); car.surf = contacts ? best : car.surf;
   const { L, W: Wd } = car.dims;
@@ -1326,7 +1374,7 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); keys[e.code] = true; if (loading) return;
   if (state.mode === 'garage') { if (e.code === 'ArrowDown' || e.code === 'ArrowRight') pick((sel + 1) % VEH.length); if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') pick((sel + VEH.length - 1) % VEH.length); return; }
   if (e.code === 'Escape') togglePause(); if (paused) return;
-  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV' && !FOOT.on) toggleWinch(); if (e.code === 'KeyE') toggleFoot(); if (e.code === 'KeyF') lightFire(); if (e.code === 'KeyZ') trySleep(); });
+  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV' && !FOOT.on) toggleWinch(); if (e.code === 'KeyE') toggleFoot(); if (e.code === 'KeyF') lightFire(); if (e.code === 'KeyZ') trySleep(); if (e.code === 'KeyP' && !FOOT.on) setPark(!car.park); });
 addEventListener('keyup', e => keys[e.code] = false);
 let drag = null; const orbit = { yaw: 0, pitch: 0, t: 0 };
 canvas.addEventListener('pointerdown', e => { if (winchAim && state.mode !== 'garage') return; drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
@@ -1342,7 +1390,7 @@ const touch = { steer: 0, g: 0, b: 0, hb: 0 };
   const end = e => { if (e.pointerId !== sid) return; sid = null; touch.steer = 0; touch.jx = 0; touch.jy = 0; knob.style.transform = ''; }; pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
   for (const [id, k] of [['tg', 'g'], ['tb', 'b'], ['thb', 'hb']]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); touch[k] = 1; b.classList.add('on'); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { touch[k] = 0; b.classList.remove('on'); }); }
-  $('tlights').addEventListener('click', () => cycleLights()); $('tout').addEventListener('click', () => toggleFoot()); $('tfire').addEventListener('click', () => lightFire()); $('tsleep').addEventListener('click', () => trySleep()); $('twinch').addEventListener('click', () => toggleWinch());
+  $('tlights').addEventListener('click', () => cycleLights()); $('tout').addEventListener('click', () => toggleFoot()); $('tpark').addEventListener('click', () => { if (!FOOT.on) setPark(!car.park); }); $('tfire').addEventListener('click', () => lightFire()); $('tsleep').addEventListener('click', () => trySleep()); $('twinch').addEventListener('click', () => toggleWinch());
   $('tlo').addEventListener('click', () => toggleLow()); $('tm').addEventListener('click', () => togglePause()); $('tcam').addEventListener('click', () => camMode = (camMode + 1) % 3); $('trec').addEventListener('click', () => recover()); }
 if (isTouch) { document.documentElement.classList.add('touch'); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault(), { passive: false }); }
 const gpPrev = {};
@@ -1384,6 +1432,7 @@ function toggleWinch() {
       const front = (dx * fw.x + dz * fw.z) / d, score = d * (front > 0.3 ? 1 : 2.2); if (score < bs) { bs = score; best = o; } } }
   if (!best) { flash('Nothing to winch to', 'You need a tree or rock within 35 m'); return; }
   const dist = Math.hypot(best.x - hk.x, best.z - hk.z); setAim(false); car.winch = { x: best.x, z: best.z, y: hAt(best.x, best.z) + 0.9, len: dist + 0.3, load: 0 }; flash('Winching', 'Hold the gas gently and let the winch pull. Press V or Winch again to release.'); }
+function setPark(on) { if (on && Math.abs(car.speed) > 1.5) { flash('Stop first', 'Come to a stop to shift into Park'); return; } car.park = on; $('tpark').classList.toggle('on', on); if (!on && !FOOT.on) flash('Out of Park', ''); else if (on) flash('Park', 'Wheels locked. Press gas or brake to drive off'); }
 function toggleLow() { if (!car.spec.low) { flash('No low range', 'This vehicle has a single-speed transfer box'); return; } if (Math.abs(car.speed) > 8) { flash('Slow down', 'Shift into low range below 30 km/h'); return; } car.low = !car.low; car.gear = 1; $('ghi').classList.toggle('on', !car.low); $('glo').classList.toggle('on', car.low); $('tlo').classList.toggle('on', car.low); }
 function recover() { if (FOOT.on) { flash('Get back in the car first'); return; } let best = null, bd = 1e9; for (const p of allPts) { const d = Math.hypot(p.x - car.pos.x, p.z - car.pos.z); if (d < bd) { bd = d; best = p; } }
   const fw = _v[1].set(0, 0, 1).applyQuaternion(car.q); let x = car.pos.x, z = car.pos.z, yaw = Math.atan2(fw.x, fw.z);
@@ -1478,7 +1527,7 @@ function stepRace(dt) {
 const mctx = $('mini').getContext('2d');
 function drawHUD() {
   const sp = Math.abs(car.speed) * (settings.units === 'mph' ? 2.237 : 3.6); $('spd').textContent = Math.round(sp); $('unit').textContent = settings.units === 'mph' ? 'mph' : 'km/h';
-  $('rpmi').style.width = clamp(car.rpm / (car.spec.ev ? 10000 : 4800) * 100, 0, 100) + '%'; $('gnum').textContent = car.spec.ev ? 'D' : (car.speed < -0.3 ? 'R' : car.gear);
+  $('rpmi').style.width = clamp(car.rpm / (car.spec.ev ? 10000 : 4800) * 100, 0, 100) + '%'; $('gnum').textContent = car.park || FOOT.on ? 'P' : car.spec.ev ? 'D' : (car.speed < -0.3 ? 'R' : car.gear);
   const bw = car.bow, cm = x => Math.round(x * 100) + ' cm'; let wd = car.contacts < 3 && !bw ? 'Wheels in the air' : '';
   if (bw && bw.wd > 0.08) { const tip = bw.surge > 0.05 ? 'Too fast: water is surging over the bonnet' : bw.help > 0.08 ? 'Good bow wave' : bw.s > 0.3 ? 'Speed up a little to build a bow wave' : 'Keep moving at walking pace';
     wd = 'Water ' + cm(bw.wd) + ' · at the intake ' + cm(bw.eff) + ' of ' + cm(bw.lim) + ' · ' + tip; }
@@ -1618,7 +1667,7 @@ function spawnNPCs(mode) {
 const _n = [...Array(8)].map(() => new THREE.Vector3()), _m4 = new THREE.Matrix4();
 function stepNPCs(dt) {
   for (const n of NPCS) {
-    const t = TRAILS[n.tr], L = t.pts.length, wcy = -0.15 - 0.5 * n.spec.trav;
+    const t = TRAILS[n.tr]; if (!t) continue; const L = t.pts.length, wcy = -0.15 - 0.5 * n.spec.trav;
     const waiting = n.race && state.race && state.race.t < 0;
     if (!waiting && !(n.done && !t.loop)) {
       const a = trailPos(t, n.idx, _n[0]), b = trailPos(t, n.idx + 8 * n.dir, _n[1]), c = trailPos(t, n.idx + 16 * n.dir, _n[2]);
@@ -1679,11 +1728,20 @@ function buildHiker() {
   return { g, lLeg, rLeg, lArm, rArm };
 }
 let HIKER = null;
+function buildHikerModel() {
+  const src = ASSETS.hiker, clips = ASSETS.hiker_anim; if (!src || !clips) return null; const g = new THREE.Group(), body = SkeletonUtils.clone(src); g.add(body);
+  body.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+  const clip = clips[0]; for (const tr of clip.tracks) if (/_root\.position$/.test(tr.name)) { const v = tr.values; for (let i = 0; i < v.length; i += 3) { v[i] = 0; v[i + 2] = 0; } }
+  const mixer = new THREE.AnimationMixer(body), act = mixer.clipAction(clip); act.play();
+  let feet = []; body.traverse(o => { if (o.isBone && /foot_[lr]$/i.test(o.name)) feet.push(o); }); feet = feet.slice(0, 2);
+  let rest = 0, best = 1e9; if (feet.length === 2) { const a = new THREE.Vector3(), b2 = new THREE.Vector3(); for (let k = 0; k < 60; k++) { const t = k / 60 * clip.duration; mixer.setTime(t); body.updateMatrixWorld(true); feet[0].getWorldPosition(a); feet[1].getWorldPosition(b2); const d = Math.hypot(a.x - b2.x, a.z - b2.z) + 2 * Math.abs(a.y - b2.y); if (d < best) { best = d; rest = t; } } }
+  mixer.setTime(rest); return { g, mixer, act, clip, rest, model: 1 };
+}
 function exitCar() {
   if (Math.abs(car.speed) > 1) { flash('Stop first', 'Come to a stop before getting out'); return; }
-  if (!HIKER) HIKER = buildHiker(); const side = _v[2].set(-(car.mesh.W / 2 + 0.75), 0, 0.3).applyQuaternion(car.q).add(car.pos);
+  if (!HIKER) HIKER = buildHikerModel() || buildHiker(); const side = _v[2].set(-(car.mesh.W / 2 + 0.75), 0, 0.3).applyQuaternion(car.q).add(car.pos);
   FOOT.pos.set(side.x, gAt(side.x, side.z, car.pos.y + 1, _v[3]), side.z); FOOT.vy = 0; const fw = _v[1].set(0, 0, 1).applyQuaternion(car.q); FOOT.yaw = FOOT.camYaw = Math.atan2(fw.x, fw.z);
-  FOOT.on = true; scene.add(HIKER.g); orbit.pitch = 0.15; syncFootUI(); flash('On foot', isTouch ? 'Use the pad to walk. Tap Car to get back in.' : 'WASD to walk, Shift to run, E to get back in');
+  car.park = true; $('tpark').classList.add('on'); FOOT.on = true; scene.add(HIKER.g); orbit.pitch = 0.15; syncFootUI(); flash('On foot', isTouch ? 'Use the pad to walk. Tap Car to get back in.' : 'WASD to walk, Shift to run, E to get back in');
 }
 function leaveFoot() { FOOT.on = false; if (HIKER) scene.remove(HIKER.g); syncFootUI(); }
 function enterCar() { if (FOOT.pos.distanceTo(car.pos) > 3.6) { flash('Too far from the car', 'Walk up to it first'); return; } leaveFoot(); orbit.yaw = 0; orbit.pitch = 0; }
@@ -1708,7 +1766,9 @@ function stepFoot(dt) {
   if ((keys.Space || touch.hb) && FOOT.pos.y <= gy + 0.02) FOOT.vy = 4.6;
   FOOT.vy -= 13 * dt; FOOT.pos.y += FOOT.vy * dt; if (FOOT.pos.y <= gy) { FOOT.pos.y = gy; FOOT.vy = 0; }
   FOOT.phase += FOOT.spd * dt * 3.2; const sw = Math.sin(FOOT.phase) * Math.min(1, FOOT.spd / 2) * (run ? 0.85 : 0.6), H2 = HIKER;
-  H2.g.position.copy(FOOT.pos); H2.g.rotation.y = FOOT.yaw; H2.lLeg.rotation.x = sw; H2.rLeg.rotation.x = -sw; H2.lArm.rotation.x = -sw * 0.9; H2.rArm.rotation.x = sw * 0.9;
+  H2.g.position.copy(FOOT.pos); H2.g.rotation.y = FOOT.yaw;
+  if (H2.model) { const ws = FOOT.spd / 1.35; if (FOOT.spd > 0.12) { H2.mixer.update(dt * ws); } else { let t = H2.act.time, d = H2.rest - t, L = H2.clip.duration; if (d > L / 2) d -= L; if (d < -L / 2) d += L; H2.mixer.update(clamp(d, -dt * 0.8, dt * 0.8)); } return; }
+  H2.lLeg.rotation.x = sw; H2.rLeg.rotation.x = -sw; H2.lArm.rotation.x = -sw * 0.9; H2.rArm.rotation.x = sw * 0.9;
 }
 
 /* ================= Campfires ================= */
@@ -1719,6 +1779,10 @@ const flameTex = (() => { const c = document.createElement('canvas'); c.width = 
 const smokeTex = new THREE.CanvasTexture(noiseCanvas(64, (x, y) => { const a = Math.max(0, 1 - Math.hypot(x - 32, y - 32) / 32) ** 2 * 180; return [150, 150, 150, a]; }));
 function clearFires() { for (const f of FIRES) { scene.remove(f.g); f.light.intensity = 0; f.light.position.y = -500; } FIRES.length = 0; FIRE_RINGS.forEach(r => r.lit = false); }
 function makeKit(f, yawToFire) {
+  if (ASSETS.tent && ASSETS.chair) { const k = new THREE.Group(), ta = yawToFire + 2.2;
+    k.add(propMesh('tent', { h: 2.0 }, Math.sin(ta) * 5.6, 0, Math.cos(ta) * 5.6, ta + Math.PI));
+    for (const a of [-0.55, 0.55]) { const ang = yawToFire + Math.PI + a; k.add(propMesh('chair', { h: 0.95 }, Math.sin(ang) * 2.0, 0, Math.cos(ang) * 2.0, ang + Math.PI)); }
+    return k; }
   const k = new THREE.Group(), fab = new THREE.MeshStandardMaterial({ color: 0x3f7a4a, roughness: 0.8, side: THREE.DoubleSide }), fab2 = new THREE.MeshStandardMaterial({ color: 0xd86a2a, roughness: 0.8 }), dark = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 });
   const tent = new THREE.Mesh(new THREE.SphereGeometry(1.4, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), fab); tent.scale.set(1.25, 0.85, 1); tent.castShadow = true; const tp = new THREE.Group(); tp.add(tent);
   const door = new THREE.Mesh(new THREE.CircleGeometry(0.62, 3), dark); door.rotation.z = Math.PI / 2; door.position.set(0, 0.42, 1.38); door.scale.set(1, 0.9, 1); tp.add(door);
@@ -1737,12 +1801,12 @@ function lightFire() {
   if (FIRES.some(f => Math.hypot(f.x - x, f.z - z) < 3)) { flash('There is already a fire here'); return; }
   if (FIRES.length >= 4) { const old = FIRES.shift(); scene.remove(old.g); old.light.intensity = 0; old.light.position.y = -500; }
   const g = new THREE.Group(); g.position.set(x, y, z);
-  if (!ring) for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0x7d7a72, roughness: 1 })); st.scale.y = 0.7; st.position.set(Math.cos(a) * 0.75, 0.1, Math.sin(a) * 0.75); st.castShadow = true; g.add(st); }
+  if (ASSETS.campfire) { if (!ring || !ring.model) g.add(propMesh('campfire', CAMPFIRE_O, 0, 0, 0, FOOT.yaw)); } else if (!ring) for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0x7d7a72, roughness: 1 })); st.scale.y = 0.7; st.position.set(Math.cos(a) * 0.75, 0.1, Math.sin(a) * 0.75); st.castShadow = true; g.add(st); }
   const logM = new THREE.MeshStandardMaterial({ color: 0x3a2818, roughness: 1, emissive: 0x401000, emissiveIntensity: 0.8 });
-  for (let k = 0; k < 4; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.9, 7), logM); l.rotation.z = Math.PI / 2 - 0.5; l.rotation.y = k * Math.PI / 2; l.position.set(Math.cos(k * Math.PI / 2) * 0.18, 0.18, Math.sin(k * Math.PI / 2) * 0.18); g.add(l); }
+  if (!ASSETS.campfire) for (let k = 0; k < 4; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.9, 7), logM); l.rotation.z = Math.PI / 2 - 0.5; l.rotation.y = k * Math.PI / 2; l.position.set(Math.cos(k * Math.PI / 2) * 0.18, 0.18, Math.sin(k * Math.PI / 2) * 0.18); g.add(l); }
   const flames = []; for (let k = 0; k < 4; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.position.set((k - 1.5) * 0.12, 0.55, (k % 2 - 0.5) * 0.14); g.add(sp); flames.push(sp); }
   const smoke = []; for (let k = 0; k < 6; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, depthWrite: false, transparent: true, opacity: 0.4 })); g.add(sp); smoke.push({ sp, t: k / 6 }); }
-  const toward = Math.atan2(FOOT.pos.x - x, FOOT.pos.z - z); g.add(makeKit(null, toward + Math.PI)); addOb(x + Math.sin(toward + Math.PI + 2.2) * 4.6, z + Math.cos(toward + Math.PI + 2.2) * 4.6, 1.5);
+  const toward = Math.atan2(FOOT.pos.x - x, FOOT.pos.z - z); g.add(makeKit(null, toward + Math.PI)); addOb(x + Math.sin(toward + Math.PI + 2.2) * 5.6, z + Math.cos(toward + Math.PI + 2.2) * 5.6, 2.0);
   scene.add(g); const light = FIRE_LIGHTS.find(l => !FIRES.some(f => f.light === l)); light.position.set(x, y + 1.0, z); FIRES.push({ x, y, z, g, flames, smoke, light, t: 0 });
   flash(ring ? 'Campfire lit at Camp ' + ring.num : 'Campfire lit', 'Your tent is up. ' + (MAP.cycle ? (isTouch ? 'Tap Sleep' : 'Press Z') + ' by the fire at night to sleep until morning.' : ''));
 }
@@ -1779,10 +1843,11 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (loading) return;
-  cullT -= dt; if (cullT < 0) { cullT = 0.4; const cp = camera.position; for (const t of VEGT) t.im.visible = (!t.grass || settings.q) && Math.hypot(t.x - cp.x, t.z - cp.z) < t.far; }
+  cullT -= dt; if (cullT < 0) { cullT = 0.4; const cp = camera.position; for (const t of VEGT) { const dd = Math.hypot(t.x - cp.x, t.z - cp.z); t.im.visible = (!t.grass || settings.q) && dd < t.far && dd >= (t.near || 0); } }
   perfT += dt; perfN++; if (perfT > 2.5) { const ms = perfT / perfN * 1000; if (ms > 38 && dynScale > 0.6) { dynScale -= 0.15; resize(); } else if (ms < 18 && dynScale < 1) { dynScale = Math.min(1, dynScale + 0.1); resize(); } perfT = 0; perfN = 0; }
   if (!paused || NET.role) {
-    const inp = state.mode === 'garage' || paused || FOOT.on ? { thr: 0, brk: 0.3, steer: 0, hb: true } : readInput();
+    let inp = state.mode === 'garage' || paused ? { thr: 0, brk: 0.3, steer: 0, hb: true } : FOOT.on ? { thr: 0, brk: 0, steer: 0, hb: false, park: true } : readInput();
+    if (!FOOT.on && state.mode !== 'garage' && !paused) { if (car.park && (inp.thr > 0.15 || inp.brk > 0.15)) setPark(false); if (car.park) inp = { ...inp, thr: 0, brk: 0, park: true }; }
     if (state.race && state.race.t < 0) { inp.thr = 0; inp.brk = 0; inp.hb = true; }
     acc += dt; let n = 0; while (acc > 1 / 240 && n < 30) { prevPos.copy(car.pos); prevQ.copy(car.q); physStep(1 / 240, inp); acc -= 1 / 240; n++; } if (n >= 30) acc = 0;
     if (state.mode !== 'garage') {
@@ -1821,7 +1886,7 @@ async function loadMap(id, trail = 0) {
   await step('Shaping ' + MAP.name + '…', 32); buildHeights();
   await step('Painting the ground…', 46); buildTerrain();
   await step('Building villages…', 58); buildBuildings();
-  await step('Growing plants and placing rocks…', 70); buildNature();
+  await step('Growing plants and placing rocks…', 70); buildNature(); cullT = 0;
   await step('Lighting the sky…', 86); $('clock').textContent = ''; applyTOD(); buildWeather(); setTrail(trail);
   await step('Ready', 100); $('load').classList.add('hide'); loading = false;
 }
@@ -1832,7 +1897,7 @@ pick(sel); renderer.compile(scene, camera);
 $('load').classList.add('hide'); $('garage').classList.remove('hide');
 frame();
 { const j = new URLSearchParams(location.search).get('join'); if (j) { $('lobby').classList.remove('hide'); $('lcode').value = j.toUpperCase(); lmsg('Type your name, then press Join.'); } }
-window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, FOOT, toggleFoot, lightFire, trySleep, get CLOCK() { return CLOCK; }, set CLOCK(v) { CLOCK = v; }, get FIRE_RINGS() { return FIRE_RINGS; }, get OB() { return OB; }, stepNPCs, spawnNPCs, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
+window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, ASSETS, scene, VEGT: () => VEGT, get HIKER() { return HIKER; }, FOOT, toggleFoot, lightFire, trySleep, get CLOCK() { return CLOCK; }, set CLOCK(v) { CLOCK = v; }, get FIRE_RINGS() { return FIRE_RINGS; }, get OB() { return OB; }, stepNPCs, spawnNPCs, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
 </script>
 </body>
 </html>

@@ -38,6 +38,7 @@ Every map has three trails: a loop and two point-to-point routes. Pick one in th
 | L | LO | Toggle low range (below 30 km/h) |
 | V | Winch | Aim the winch: click or tap a tree, rock or spot within 40 m. Press again for the nearest tree, or to release |
 | H | Lights | Headlights: Auto, On or Off |
+| P | P | Park: locks all four wheels so the car can't roll. It goes into Park by itself when you get out. Press gas or brake to drive off |
 | E | Out / Car | Get out of the car (when stopped), or get back in. On foot: WASD walk, Shift run, Space jump |
 | F | Fire | On foot: light a campfire and pitch a tent. Use a campsite's fire ring or any dry spot |
 | Z | Sleep | Sleep by your fire at night (after 19:00) and wake at 07:00 |
@@ -63,3 +64,23 @@ Drag on the screen to look around. Gamepads work too.
 The game is one `index.html` file plus the vehicle model files. It uses [three.js](https://threejs.org) and [PeerJS](https://peerjs.com) from a CDN, and there's no build step.
 
 The Series III, Range Rover Classic, Defender 90 and 2022 Range Rover bodies are 3D models from Sketchfab, used under their licenses.
+
+
+## Scenery and character models
+
+These models come from Sketchfab under the Creative Commons Attribution license (CC BY 4.0). They were simplified and compressed for the web:
+
+| Used for | Model | Creator |
+| --- | --- | --- |
+| The person you walk as | Nathan Animated 003 - Walking 3D Man | Renderpeople |
+| Pine trees | Pine Tree | evolveduk |
+| Tree stumps | Tree Stump | evolveduk |
+| Boulders | Rock boulder (game ready asset), Rock Boulder 2 (game ready asset) | Aparicio Silva 3D |
+| Ferns | fern grass 02 | POLYSCAN |
+| Campfire | Campfire | Mandrake |
+| Tent | Tent | VENIKAMEN |
+| Camp chairs | Camping Chair | lpfeffer |
+| Picnic tables | Picnic Table | 3x1S7 |
+| Log cabins | Wooden Log Cabin | donnichols |
+
+License: https://creativecommons.org/licenses/by/4.0/
