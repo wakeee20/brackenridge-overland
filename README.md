@@ -41,7 +41,6 @@ Every map has three trails: a loop and two point-to-point routes. Pick one in th
 | P | P | Park: locks all four wheels so the car can't roll. It goes into Park by itself when you get out. Press gas or brake to drive off |
 | E | Out / Car | Get out of the car (when stopped), or get back in. On foot: WASD walk, Shift run, Space jump |
 | F | Fire / Cook | On foot: light a campfire, or cook raw meat when you're standing by a lit fire |
-| F | Fire | On foot: light a campfire and pitch a tent. Use a campsite's fire ring or any dry spot |
 | Right-click / Q | Aim | On foot: raise the rifle and look through the scope. Click (or X) to shoot |
 | Z | Sleep | Sleep by your fire at night (after 19:00) and wake at 07:00 |
 | C | Cam | Change camera |
