@@ -40,6 +40,7 @@ Every map has three trails: a loop and two point-to-point routes. Pick one in th
 | H | Lights | Headlights: Auto, On or Off |
 | P | P | Park: locks all four wheels so the car can't roll. It goes into Park by itself when you get out. Press gas or brake to drive off |
 | E | Out / Car | Get out of the car (when stopped), or get back in. On foot: WASD walk, Shift run, Space jump |
+| G | Camp | On foot by your car: unpack the camping gear from the roof rack and set up a tent and chairs. Press again at camp to pack it all back into bags on the roof |
 | F | Fire / Cook | On foot: light a campfire, or cook raw meat when you're standing by a lit fire |
 | Right-click / Q | Aim | On foot: raise the rifle and look through the scope. Click (or X) to shoot |
 | Z | Sleep | Sleep by your fire at night (after 19:00) and wake at 07:00 |

@@ -158,7 +158,7 @@ html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch
   <div id="vname"></div>
   <div id="plist" class="hide"></div>
   <div id="food"><span>FOOD</span><i><b id="foodb"></b></i><em id="meat"></em></div><div id="xhair"></div>
-  <div id="foothint" class="hide"><b>WASD</b> walk · <b>Shift</b> run · <b>Space</b> jump · <b>E</b> get in the car · <b>Right-click</b>/<b>Q</b> aim · <b>Click</b> shoot<br><b>F</b> light a campfire / cook meat · <b>Z</b> sleep by the fire at night · drag to look around</div>
+  <div id="foothint" class="hide"><b>WASD</b> walk · <b>Shift</b> run · <b>Space</b> jump · <b>E</b> get in the car · <b>Right-click</b>/<b>Q</b> aim · <b>Click</b> shoot<br><b>G</b> unpack / pack up camp · <b>F</b> light a campfire / cook meat · <b>Z</b> sleep by the fire at night · drag to look around</div>
   <div id="race" class="hide"><div id="rtime">0:00.0</div><div id="rcp"></div></div>
   <div id="clock"></div>
   <div id="msg"></div>
@@ -170,7 +170,7 @@ html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch
 <div id="touch" class="hide">
   <div id="tsteer"><div id="ttrack"></div><div id="tknob">◀ ▶</div></div>
   <button id="tb" class="pedal">Brake</button><button id="tg" class="pedal go">Gas</button>
-  <div id="tside"><button id="thb">HB</button><button id="tlo">LO</button><button id="taim">Aim</button><button id="tshoot">Shoot</button><button id="tpark">P</button><button id="tout">Out</button><button id="tfire">Fire</button><button id="tsleep">Sleep</button><button id="twinch">Winch</button><button id="tlights">Lights</button><button id="tcam">Cam</button><button id="trec">Reset</button><button id="tm">☰</button></div>
+  <div id="tside"><button id="thb">HB</button><button id="tlo">LO</button><button id="tcamp">Camp</button><button id="taim">Aim</button><button id="tshoot">Shoot</button><button id="tpark">P</button><button id="tout">Out</button><button id="tfire">Fire</button><button id="tsleep">Sleep</button><button id="twinch">Winch</button><button id="tlights">Lights</button><button id="tcam">Cam</button><button id="trec">Reset</button><button id="tm">☰</button></div>
 </div>
 
 <style>
@@ -982,6 +982,26 @@ async function loadModels() {
     MODELS[v.model] = (await loader.parseAsync(bin.buffer, '')).scene; } catch (e) { console.warn('model', e); v.missing = 1; } }
   for (let i = VEH.length - 1; i >= 0; i--) if (VEH[i].missing) VEH.splice(i, 1);
 }
+// Roof rack + packed camping bags, fitted to the top of the model.
+function buildRoofRack(g, wrap) {
+  g.updateMatrixWorld(true); const pts = [], v3 = new THREE.Vector3(); let top = -1e9;
+  wrap.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, n = p.count, st = Math.max(1, Math.floor(n / 4000)); for (let i = 0; i < n; i += st) { v3.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v3.x, v3.y, v3.z); if (v3.y > top) top = v3.y; } });
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < pts.length; i += 3) if (pts[i + 1] > top - 0.09) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); z0 = Math.min(z0, pts[i + 2]); z1 = Math.max(z1, pts[i + 2]); }
+  const W = clamp(x1 - x0 - 0.12, 0.9, 1.4), L = clamp(z1 - z0 - 0.2, 1.0, 1.9), cz = (z0 + z1) / 2, y = top + 0.05, R = new THREE.Group(); R.position.set(0, y, cz); g.add(R);
+  const bar = new THREE.MeshStandardMaterial({ color: 0x1d1f21, roughness: 0.55, metalness: 0.4 }), B = (w, h, d, m, x, yy, z) => { const me = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.3), m); me.position.set(x, yy, z); me.castShadow = true; R.add(me); return me; };
+  for (const s of [-1, 1]) { B(0.05, 0.05, L, bar, s * W / 2, 0.06, 0); for (const zz of [-L / 2 + 0.08, L / 2 - 0.08]) B(0.06, 0.08, 0.08, bar, s * W / 2, 0.02, zz); }
+  for (const zz of [-L / 2 + 0.12, 0, L / 2 - 0.12]) B(W + 0.04, 0.035, 0.06, bar, 0, 0.1, zz);
+  const bags = new THREE.Group(); bags.position.y = 0.12; R.add(bags);
+  const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }), strapM = M(0x111111), C = (r, len, m, x, yy, z) => { const me = new THREE.Mesh(new THREE.CapsuleGeometry(r, len - 2 * r, 6, 14), m); me.rotation.z = Math.PI / 2; me.position.set(x, yy, z); me.castShadow = true; bags.add(me); return me; };
+  const bw = W * 0.92, u = L / 4;
+  C(0.17, bw, M(0x3f6b3f), 0, 0.17, -u * 1.25);                    // tent bag
+  C(0.1, bw * 0.95, M(0x2f3f66), 0, 0.1, -u * 0.35); C(0.1, bw * 0.95, M(0x2f3f66), 0, 0.28, -u * 0.6); // chair bags
+  const duf = new THREE.Mesh(new RoundedBoxGeometry(bw * 0.62, 0.3, u * 1.05, 3, 0.1), M(0x6b5a35)); duf.position.set(-bw * 0.17, 0.15, u * 0.8); duf.castShadow = true; bags.add(duf); // duffel
+  const cool = new THREE.Mesh(new RoundedBoxGeometry(bw * 0.32, 0.3, u * 0.8, 2, 0.04), M(0xb8402c)); cool.position.set(bw * 0.32, 0.15, u * 0.8); cool.castShadow = true; bags.add(cool); // cooler
+  const lid = new THREE.Mesh(new RoundedBoxGeometry(bw * 0.33, 0.05, u * 0.82, 2, 0.02), M(0xeeeeee)); lid.position.set(bw * 0.32, 0.31, u * 0.8); bags.add(lid);
+  for (const zz of [-u * 1.25, -u * 0.45, u * 0.8]) { const st = new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, 0.02, 0.05), strapM); st.position.set(0, zz === -u * 0.45 ? 0.39 : zz === u * 0.8 ? 0.34 : 0.35, zz); bags.add(st); }
+  bags.visible = CAMP.onRoof; return { R, bags };
+}
 function buildModelVehicle(v, colHex) {
   const g = new THREE.Group(), paint = new THREE.MeshPhysicalMaterial({ color: colHex, roughness: v.year < 1985 ? 0.24 : 0.14, metalness: v.year < 1985 ? 0.15 : 0.45, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.9, specularIntensity: 1 });
   const byMat = { '07 - Default': paint, '03 - Default': MAT.white, '02 - Default': MAT.glass, '08 - Default': MAT.black, '01 - Default': MAT.chrome, '09 - Default': MAT.disc, '14 - Default': MAT.tail, '13 - Default': MAT.amber };
@@ -999,7 +1019,8 @@ function buildModelVehicle(v, colHex) {
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(v.R * 0.52, v.R * 0.52, 0.03, 20).rotateZ(Math.PI / 2), MAT.disc); disc.position.x = -sx * 0.06; wg.add(disc);
     wg.position.set(sx * v.tr / 2, wcy, sz * v.wb / 2); g.add(wg); wheels.push({ g: wg, spin, sx, sz, front: sz > 0 }); }
   const hl = new THREE.SpotLight(0xfff0d8, 0, 85, 0.62, 0.45, 1.3); hl.position.set(0, wcy + 0.6, 1.65); hl.target.position.set(0, wcy - 0.6, 14); g.add(hl, hl.target);
-  return { g, wheels, hl, paint, axles, W: v.tr + 0.1 };
+  const rack = buildRoofRack(g, wrap);
+  return { g, wheels, hl, paint, axles, W: v.tr + 0.1, rack };
 }
 function buildVehicle(v, colHex) {
   if (v.model) return buildModelVehicle(v, colHex);
@@ -1377,7 +1398,7 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); keys[e.code] = true; if (loading) return;
   if (state.mode === 'garage') { if (e.code === 'ArrowDown' || e.code === 'ArrowRight') pick((sel + 1) % VEH.length); if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') pick((sel + VEH.length - 1) % VEH.length); return; }
   if (e.code === 'Escape') togglePause(); if (paused) return;
-  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV' && !FOOT.on) toggleWinch(); if (e.code === 'KeyE') toggleFoot(); if (e.code === 'KeyF') lightFire(); if (e.code === 'KeyZ') trySleep(); if (e.code === 'KeyP' && !FOOT.on) setPark(!car.park); if (e.code === 'KeyQ') { HUNT.rmb = false; setHuntAim(!HUNT.aim); } if (e.code === 'KeyX' && HUNT.aim) shoot(); });
+  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV' && !FOOT.on) toggleWinch(); if (e.code === 'KeyE') toggleFoot(); if (e.code === 'KeyF') lightFire(); if (e.code === 'KeyZ') trySleep(); if (e.code === 'KeyP' && !FOOT.on) setPark(!car.park); if (e.code === 'KeyG') campAction(); if (e.code === 'KeyQ') { HUNT.rmb = false; setHuntAim(!HUNT.aim); } if (e.code === 'KeyX' && HUNT.aim) shoot(); });
 addEventListener('keyup', e => keys[e.code] = false);
 let drag = null; const orbit = { yaw: 0, pitch: 0, t: 0 }; let BASEFOV = camera.fov;
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -1397,7 +1418,7 @@ const touch = { steer: 0, g: 0, b: 0, hb: 0 };
   const end = e => { if (e.pointerId !== sid) return; sid = null; touch.steer = 0; touch.jx = 0; touch.jy = 0; knob.style.transform = ''; }; pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
   for (const [id, k] of [['tg', 'g'], ['tb', 'b'], ['thb', 'hb']]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); touch[k] = 1; b.classList.add('on'); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { touch[k] = 0; b.classList.remove('on'); }); }
-  $('tlights').addEventListener('click', () => cycleLights()); $('tout').addEventListener('click', () => toggleFoot()); $('taim').addEventListener('click', () => { HUNT.rmb = false; setHuntAim(!HUNT.aim); }); $('tshoot').addEventListener('pointerdown', e => { e.preventDefault(); shoot(); }); $('tpark').addEventListener('click', () => { if (!FOOT.on) setPark(!car.park); }); $('tfire').addEventListener('click', () => lightFire()); $('tsleep').addEventListener('click', () => trySleep()); $('twinch').addEventListener('click', () => toggleWinch());
+  $('tlights').addEventListener('click', () => cycleLights()); $('tout').addEventListener('click', () => toggleFoot()); $('tcamp').addEventListener('click', () => campAction()); $('taim').addEventListener('click', () => { HUNT.rmb = false; setHuntAim(!HUNT.aim); }); $('tshoot').addEventListener('pointerdown', e => { e.preventDefault(); shoot(); }); $('tpark').addEventListener('click', () => { if (!FOOT.on) setPark(!car.park); }); $('tfire').addEventListener('click', () => lightFire()); $('tsleep').addEventListener('click', () => trySleep()); $('twinch').addEventListener('click', () => toggleWinch());
   $('tlo').addEventListener('click', () => toggleLow()); $('tm').addEventListener('click', () => togglePause()); $('tcam').addEventListener('click', () => camMode = (camMode + 1) % 3); $('trec').addEventListener('click', () => recover()); }
 if (isTouch) { document.documentElement.classList.add('touch'); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault(), { passive: false }); }
 const gpPrev = {};
@@ -1783,6 +1804,7 @@ function stepFoot(dt) {
 }
 
 /* ================= Campfires ================= */
+const CAMP = { onRoof: true, kit: null };
 const FIRES = [], FIRE_LIGHTS = [...Array(4)].map(() => { const l = new THREE.PointLight(0xff8a3a, 0, 28, 1.6); l.position.set(0, -500, 0); scene.add(l); return l; });
 const flameTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 92, 4, 32, 80, 60);
   gr.addColorStop(0, 'rgba(255,250,210,1)'); gr.addColorStop(0.25, 'rgba(255,190,70,.95)'); gr.addColorStop(0.55, 'rgba(240,90,20,.6)'); gr.addColorStop(1, 'rgba(200,40,10,0)'); g.fillStyle = gr;
@@ -1818,9 +1840,9 @@ function lightFire() {
   if (!ASSETS.campfire) for (let k = 0; k < 4; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.9, 7), logM); l.rotation.z = Math.PI / 2 - 0.5; l.rotation.y = k * Math.PI / 2; l.position.set(Math.cos(k * Math.PI / 2) * 0.18, 0.18, Math.sin(k * Math.PI / 2) * 0.18); g.add(l); }
   const flames = []; for (let k = 0; k < 4; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.position.set((k - 1.5) * 0.12, 0.55, (k % 2 - 0.5) * 0.14); g.add(sp); flames.push(sp); }
   const smoke = []; for (let k = 0; k < 6; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, depthWrite: false, transparent: true, opacity: 0.4 })); g.add(sp); smoke.push({ sp, t: k / 6 }); }
-  const toward = Math.atan2(FOOT.pos.x - x, FOOT.pos.z - z); g.add(makeKit(null, toward + Math.PI)); addOb(x + Math.sin(toward + Math.PI + 2.2) * 5.6, z + Math.cos(toward + Math.PI + 2.2) * 5.6, 2.0);
+  
   scene.add(g); const light = FIRE_LIGHTS.find(l => !FIRES.some(f => f.light === l)); light.position.set(x, y + 1.0, z); FIRES.push({ x, y, z, g, flames, smoke, light, t: 0 });
-  flash(ring ? 'Campfire lit at Camp ' + ring.num : 'Campfire lit', 'Your tent is up. ' + (MAP.cycle ? (isTouch ? 'Tap Sleep' : 'Press Z') + ' by the fire at night to sleep until morning.' : ''));
+  flash(ring ? 'Campfire lit at Camp ' + ring.num : 'Campfire lit', (CAMP.onRoof ? 'Your tent is still on the roof: press ' + (isTouch ? 'Camp' : 'G') + ' by the car to set up camp. ' : '') + (MAP.cycle ? (isTouch ? 'Tap Sleep' : 'Press Z') + ' by the fire at night to sleep until morning.' : ''));
 }
 function stepFires(dt) {
   for (const f of FIRES) { f.t += dt; const fl = 0.75 + 0.25 * Math.sin(f.t * 13) * Math.sin(f.t * 7.3 + 1) + Math.random() * 0.12; f.light.intensity = 26 * fl;
@@ -1829,6 +1851,28 @@ function stepFires(dt) {
     if (Math.random() < dt * 6) emit(_v[5].set(f.x, f.y + 0.4, f.z), _v[6].set(0, 1.8, 0), [1, 0.55, 0.15]); }
 }
 let sleeping = false;
+function removeOb(o) { const k = Math.floor(o.x / 10) + ',' + Math.floor(o.z / 10), L = OB.get(k); if (L) { const i = L.findIndex(q => q.x === o.x && q.z === o.z && q.r === o.r); if (i >= 0) L.splice(i, 1); } }
+function syncBags() { if (car.mesh && car.mesh.rack) car.mesh.rack.bags.visible = CAMP.onRoof; $('tcamp').classList.toggle('on', !CAMP.onRoof); }
+function clearCamp() { if (CAMP.kit) { scene.remove(CAMP.kit.g); CAMP.kit.obs.forEach(removeOb); CAMP.kit = null; } CAMP.onRoof = true; syncBags(); }
+function campAction() {
+  if (!FOOT.on) { flash('Get out first', isTouch ? 'Tap Out, then Camp' : 'Press E to get out, then G to unpack'); return; }
+  const dCar = FOOT.pos.distanceTo(car.pos);
+  if (CAMP.onRoof) {
+    if (dCar > 6) { flash('Walk back to your car', 'Your camping gear is on the roof rack'); return; }
+    const fx = Math.sin(FOOT.yaw), fz = Math.cos(FOOT.yaw), cx = FOOT.pos.x + fx * 3, cz = FOOT.pos.z + fz * 3;
+    if (HASWATER && !ICE && hAt(cx, cz) < WATER + 0.2) { flash('Too wet here', 'Find dry ground for your camp'); return; }
+    const toward = Math.atan2(FOOT.pos.x - cx, FOOT.pos.z - cz), g = makeKit(null, toward + Math.PI); g.position.set(cx, gAt(cx, cz, FOOT.pos.y + 1, _v[3]), cz);
+    g.traverse(o => { if (o.isObject3D && o.parent === g) o.position.y = gAt(cx + o.position.x, cz + o.position.z, g.position.y + 1, _v[3]) - g.position.y; }); scene.add(g);
+    const ta = toward + Math.PI + 2.2, ob = { x: cx + Math.sin(ta) * 5.6, z: cz + Math.cos(ta) * 5.6, r: 2.0 }; addOb(ob.x, ob.z, ob.r);
+    CAMP.kit = { g, x: cx, z: cz, obs: [ob] }; CAMP.onRoof = false; syncBags(); sfxPick();
+    flash('Camp set up!', 'Press ' + (isTouch ? 'Fire' : 'F') + ' to light a campfire here. Press ' + (isTouch ? 'Camp' : 'G') + ' near it to pack up.'); return; }
+  const dKit = Math.hypot(FOOT.pos.x - CAMP.kit.x, FOOT.pos.z - CAMP.kit.z);
+  if (dKit > 10) { flash('Your camp is ' + Math.round(dKit) + ' m away', 'Walk back to it to pack it up'); return; }
+  if (Math.hypot(car.pos.x - CAMP.kit.x, car.pos.z - CAMP.kit.z) > 40) { flash('Your car is too far', 'Park within 40 m of camp to load the gear'); return; }
+  for (let i = FIRES.length - 1; i >= 0; i--) { const f = FIRES[i]; if (Math.hypot(f.x - CAMP.kit.x, f.z - CAMP.kit.z) < 6) { scene.remove(f.g); f.light.intensity = 0; f.light.position.y = -500; FIRES.splice(i, 1); FIRE_RINGS.forEach(r => { if (Math.hypot(r.x - f.x, r.z - f.z) < 1) r.lit = false; }); } }
+  scene.remove(CAMP.kit.g); CAMP.kit.obs.forEach(removeOb); CAMP.kit = null; CAMP.onRoof = true; syncBags(); sfxPick();
+  flash('Camp packed up', 'Your tent and chairs are in bags on the roof rack');
+}
 function trySleep() {
   if (!MAP.cycle) { flash('No night here', 'Night falls on The Long Trail map. Sleep by a campfire there.'); return; }
   const me = FOOT.on ? FOOT.pos : car.pos; if (!FIRES.some(f => Math.hypot(f.x - me.x, f.z - me.z) < 7)) { flash('Find your campfire', 'Light a fire and stand near it to sleep'); return; }
@@ -2018,7 +2062,7 @@ function frame() {
 /* ================= Map loading & boot ================= */
 async function loadMap(id, trail = 0) {
   loading = true; $('load').classList.remove('hide');
-  MAPID = MAPS[id] ? id : 'valley'; MAP = MAPS[MAPID]; CLOCK = 16.5; clearFires(); if (FOOT.on) leaveFoot(); HASWATER = MAP.water !== null && MAP.water !== undefined; WATER = HASWATER ? MAP.water : -1000; ICE = !!MAP.ice;
+  MAPID = MAPS[id] ? id : 'valley'; MAP = MAPS[MAPID]; CLOCK = 16.5; clearFires(); clearCamp(); if (FOOT.on) leaveFoot(); HASWATER = MAP.water !== null && MAP.water !== undefined; WATER = HASWATER ? MAP.water : -1000; ICE = !!MAP.ice;
   disposeWorld(); trackClear();
   await step('Laying out trails and roads…', 18); buildMasks();
   await step('Shaping ' + MAP.name + '…', 32); buildHeights();
@@ -2035,7 +2079,7 @@ pick(sel); renderer.compile(scene, camera);
 $('load').classList.add('hide'); $('garage').classList.remove('hide');
 frame();
 { const j = new URLSearchParams(location.search).get('join'); if (j) { $('lobby').classList.remove('hide'); $('lcode').value = j.toUpperCase(); lmsg('Type your name, then press Join.'); } }
-window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, ASSETS, ANIMALS, HUNT, shoot, setHuntAim, spawnAnimals, scene, VEGT: () => VEGT, get HIKER() { return HIKER; }, FOOT, toggleFoot, lightFire, trySleep, get CLOCK() { return CLOCK; }, set CLOCK(v) { CLOCK = v; }, get FIRE_RINGS() { return FIRE_RINGS; }, get OB() { return OB; }, stepNPCs, spawnNPCs, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
+window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, ASSETS, CAMP, campAction, ANIMALS, HUNT, shoot, setHuntAim, spawnAnimals, scene, VEGT: () => VEGT, get HIKER() { return HIKER; }, FOOT, toggleFoot, lightFire, trySleep, get CLOCK() { return CLOCK; }, set CLOCK(v) { CLOCK = v; }, get FIRE_RINGS() { return FIRE_RINGS; }, get OB() { return OB; }, stepNPCs, spawnNPCs, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
 </script>
 </body>
 </html>
