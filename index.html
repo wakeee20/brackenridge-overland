@@ -128,7 +128,7 @@ button.go:hover{background:#ff9140}
 #race:not(.hide)~#clock{display:none}
 #foothint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:15px Barlow,sans-serif;background:rgba(0,0,0,.45);padding:8px 14px;border-radius:10px;text-align:center}#foothint b{color:var(--acc)}html.touch #foothint{display:none}
 #food{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font:700 12px Barlow,sans-serif;letter-spacing:.08em;text-shadow:0 1px 4px rgba(0,0,0,.7)}#food i{display:block;width:140px;height:8px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}#food b{display:block;height:100%;background:#7fc15a;transition:width .5s}#food b.low{background:#e0533a}#food em{font-style:normal;color:var(--acc)}
-#xhair{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.5);display:none}#xhair:after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff}html.scope #xhair{display:block}
+#xhair{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.5);display:none}#xhair:after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff}html.scope #xhair{display:block}html.scope canvas{cursor:none}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:40}#fade.on{opacity:1}
 #vname small{display:block;font:15px Barlow,sans-serif;color:var(--ink);opacity:.8}
 #race{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -158,7 +158,7 @@ html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch
   <div id="vname"></div>
   <div id="plist" class="hide"></div>
   <div id="food"><span>FOOD</span><i><b id="foodb"></b></i><em id="meat"></em></div><div id="xhair"></div>
-  <div id="foothint" class="hide"><b>WASD</b> walk · <b>Shift</b> run · <b>Space</b> jump · <b>E</b> get in the car · <b>Right-click</b>/<b>Q</b> aim · <b>Click</b> shoot<br><b>G</b> unpack / pack up camp · <b>F</b> light a campfire / cook meat · <b>Z</b> sleep by the fire at night · drag to look around</div>
+  <div id="foothint" class="hide"><b>WASD</b> walk · <b>Shift</b> run · <b>Space</b> jump · <b>E</b> get in the car · <b>Q</b> or <b>right-click</b> aim · move the mouse, swipe two fingers or use the <b>arrow keys</b> to look · <b>Click</b>/<b>Space</b> shoot<br><b>G</b> unpack / pack up camp · <b>F</b> light a campfire / cook meat · <b>Z</b> sleep by the fire at night · drag to look around</div>
   <div id="race" class="hide"><div id="rtime">0:00.0</div><div id="rcp"></div></div>
   <div id="clock"></div>
   <div id="msg"></div>
@@ -1435,17 +1435,19 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); keys[e.code] = true; if (loading) return;
   if (state.mode === 'garage') { if (e.code === 'ArrowDown' || e.code === 'ArrowRight') pick((sel + 1) % VEH.length); if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') pick((sel + VEH.length - 1) % VEH.length); return; }
   if (e.code === 'Escape') togglePause(); if (paused) return;
-  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV' && !FOOT.on) toggleWinch(); if (e.code === 'KeyE') toggleFoot(); if (e.code === 'KeyF') lightFire(); if (e.code === 'KeyZ') trySleep(); if (e.code === 'KeyP' && !FOOT.on) setPark(!car.park); if (e.code === 'KeyG') campAction(); if (e.code === 'KeyQ') { HUNT.rmb = false; setHuntAim(!HUNT.aim); } if (e.code === 'KeyX' && HUNT.aim) shoot(); });
+  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV' && !FOOT.on) toggleWinch(); if (e.code === 'KeyE') toggleFoot(); if (e.code === 'KeyF') lightFire(); if (e.code === 'KeyZ') trySleep(); if (e.code === 'KeyP' && !FOOT.on) setPark(!car.park); if (e.code === 'KeyG') campAction(); if (e.code === 'KeyQ') setHuntAim(!HUNT.aim); if ((e.code === 'KeyX' || e.code === 'Space' || e.code === 'Enter') && HUNT.aim && !e.repeat) shoot(); });
 addEventListener('keyup', e => keys[e.code] = false);
 let drag = null; const orbit = { yaw: 0, pitch: 0, t: 0 }; let BASEFOV = camera.fov;
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('pointerdown', e => { if (!FOOT.on || state.mode === 'garage' || paused) return; if (e.pointerType === 'mouse' && e.button === 2) { HUNT.rmb = true; setHuntAim(true); e.stopImmediatePropagation(); return; } if (e.pointerType === 'mouse' && e.button === 0 && HUNT.aim) { shoot(); e.stopImmediatePropagation(); } }, true);
-addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 2 && HUNT.aim && HUNT.rmb !== false) setHuntAim(false); });
-addEventListener('mousemove', e => { if (HUNT.aim && document.pointerLockElement === canvas) { FOOT.camYaw -= e.movementX * 0.0022; HUNT.pitch = clamp(HUNT.pitch - e.movementY * 0.0022, -0.7, 0.7); } });
+canvas.addEventListener('pointerdown', e => { if (!FOOT.on || state.mode === 'garage' || paused) return; if (e.pointerType === 'mouse' && e.button === 2) { setHuntAim(!HUNT.aim); e.stopImmediatePropagation(); return; } if (e.pointerType === 'mouse' && e.button === 0 && HUNT.aim) { shoot(); e.stopImmediatePropagation(); } }, true);
+addEventListener('mousemove', e => { HUNT.mx = e.clientX; HUNT.my = e.clientY; if (!HUNT.aim || !FOOT.on) return; const k = settings.aimSens || 0.0024; FOOT.camYaw -= e.movementX * k; HUNT.pitch = clamp(HUNT.pitch - e.movementY * k, -0.7, 0.7); });
+canvas.addEventListener('wheel', e => { if (!HUNT.aim || !FOOT.on) return; e.preventDefault(); e.stopImmediatePropagation(); FOOT.camYaw -= e.deltaX * 0.003; HUNT.pitch = clamp(HUNT.pitch + e.deltaY * 0.003, -0.7, 0.7); }, { passive: false, capture: true });
+function stepAimKeys(dt) { if (!HUNT.aim || !FOOT.on) return; const r = 1.3 * dt; if (keys.ArrowLeft) FOOT.camYaw += r; if (keys.ArrowRight) FOOT.camYaw -= r; if (keys.ArrowUp) HUNT.pitch = clamp(HUNT.pitch + r * 0.7, -0.7, 0.7); if (keys.ArrowDown) HUNT.pitch = clamp(HUNT.pitch - r * 0.7, -0.7, 0.7);
+  if (!document.pointerLockElement && HUNT.mx !== undefined) { const ex = HUNT.mx / innerWidth, ey = HUNT.my / innerHeight; if (ex < 0.04) FOOT.camYaw += r * 1.2; if (ex > 0.96) FOOT.camYaw -= r * 1.2; if (ey < 0.05) HUNT.pitch = clamp(HUNT.pitch + r, -0.7, 0.7); if (ey > 0.95) HUNT.pitch = clamp(HUNT.pitch - r, -0.7, 0.7); } }
 canvas.addEventListener('pointerdown', e => { if (winchAim && state.mode !== 'garage') return; drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
 addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (FOOT.on && HUNT.aim) { FOOT.camYaw -= (e.clientX - drag.x) * 0.003; HUNT.pitch = clamp(HUNT.pitch + (e.clientY - drag.y) * 0.003, -0.7, 0.7); drag.x = e.clientX; drag.y = e.clientY; return; } if (FOOT.on) FOOT.camYaw -= (e.clientX - drag.x) * 0.006; else orbit.yaw -= (e.clientX - drag.x) * 0.006; orbit.pitch = clamp(orbit.pitch + (e.clientY - drag.y) * 0.004, -0.3, 1.0); drag.x = e.clientX; drag.y = e.clientY; orbit.t = 2; });
 addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drag = null; }); addEventListener('pointercancel', () => drag = null);
-canvas.addEventListener('wheel', e => { camDist = clamp(camDist + e.deltaY * 0.005, 0.7, 2.2); }, { passive: true });
+canvas.addEventListener('wheel', e => { if (HUNT.aim) return; camDist = clamp(camDist + e.deltaY * 0.005, 0.7, 2.2); }, { passive: true });
 // touch controls: drag-to-steer pad, pedals, buttons
 const touch = { steer: 0, g: 0, b: 0, hb: 0 };
 { const pad = $('tsteer'), knob = $('tknob'); let sid = null, x0 = 0;
@@ -1817,7 +1819,7 @@ function enterCar() { if (FOOT.pos.distanceTo(car.pos) > 3.6) { flash('Too far f
 function toggleFoot() { if (state.mode === 'garage') return; if (FOOT.on) enterCar(); else exitCar(); }
 function syncFootUI() { $('speed').classList.toggle('hide', FOOT.on); $('foothint').classList.toggle('hide', !FOOT.on); $('tout').textContent = FOOT.on ? 'Car' : 'Out'; $('help').classList.toggle('hide', FOOT.on); }
 function stepFoot(dt) {
-  if (!FOOT.on) return; let mx = ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0), mz = ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0);
+  if (!FOOT.on) return; stepAimKeys(dt); const AR = !HUNT.aim; let mx = ((keys.KeyD || (AR && keys.ArrowRight)) ? 1 : 0) - ((keys.KeyA || (AR && keys.ArrowLeft)) ? 1 : 0), mz = ((keys.KeyW || (AR && keys.ArrowUp)) ? 1 : 0) - ((keys.KeyS || (AR && keys.ArrowDown)) ? 1 : 0);
   if (touch.jx || touch.jy) { mx = touch.jx; mz = touch.jy; } const run = keys.ShiftLeft || keys.ShiftRight || touch.g, mag = Math.min(1, Math.hypot(mx, mz));
   const cy = FOOT.camYaw, fx = Math.sin(cy), fz = Math.cos(cy), dirx = fx * mz - fz * mx, dirz = fz * mz + fx * mx, dl = Math.hypot(dirx, dirz) || 1;
   const starving = HUNT.food <= 0; let want = mag * (run && !starving && !HUNT.aim ? 5.2 : HUNT.aim ? 1.0 : starving ? 1.6 : 2.2); const wdepth = HASWATER && !ICE ? WATER - hAt(FOOT.pos.x, FOOT.pos.z) : 0; if (wdepth > 0.4) want *= 0.5;
@@ -2010,7 +2012,7 @@ function hurtAnimal(a) {
 function setHuntAim(on) {
   if (on && !FOOT.on) { flash('Get out first', isTouch ? 'Tap Out, then Aim' : 'Press E to get out, then hold right-click or Q to aim'); return; }
   HUNT.aim = on; document.documentElement.classList.toggle('scope', on); $('taim').classList.toggle('on', on);
-  if (on) { HUNT.pitch = 0.05; if (!isTouch) try { canvas.requestPointerLock(); } catch (e) {} } else if (document.pointerLockElement) document.exitPointerLock();
+  if (on) { HUNT.pitch = 0.05; if (!isTouch) try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } else if (document.pointerLockElement) document.exitPointerLock();
 }
 function shoot() {
   if (!FOOT.on) { flash('Get out first'); return; } if (!HUNT.aim) { setHuntAim(true); return; } if (HUNT.reload > 0) return;

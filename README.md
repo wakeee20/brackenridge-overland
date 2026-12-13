@@ -42,7 +42,7 @@ Every map has three trails: a loop and two point-to-point routes. Pick one in th
 | E | Out / Car | Get out of the car (when stopped), or get back in. On foot: WASD walk, Shift run, Space jump |
 | G | Camp | On foot by your car: unpack the camping gear from the roof rack and set up a tent and chairs. Press again at camp to pack it all back into bags on the roof |
 | F | Fire / Cook | On foot: light a campfire, or cook raw meat when you're standing by a lit fire |
-| Right-click / Q | Aim | On foot: raise the rifle and look through the scope. Click (or X) to shoot |
+| Q / right-click | Aim | On foot: raise the rifle (press again to lower it). Look around with the mouse, a two-finger swipe on a trackpad, or the arrow keys. Click or Space to shoot |
 | Z | Sleep | Sleep by your fire at night (after 19:00) and wake at 07:00 |
 | C | Cam | Change camera |
 | R | Reset | Recover the vehicle |
