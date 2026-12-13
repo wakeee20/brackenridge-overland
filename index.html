@@ -127,6 +127,8 @@ button.go:hover{background:#ff9140}
 #clock{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:30px;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.7)}#clock:empty{display:none}
 #race:not(.hide)~#clock{display:none}
 #foothint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:15px Barlow,sans-serif;background:rgba(0,0,0,.45);padding:8px 14px;border-radius:10px;text-align:center}#foothint b{color:var(--acc)}html.touch #foothint{display:none}
+#food{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font:700 12px Barlow,sans-serif;letter-spacing:.08em;text-shadow:0 1px 4px rgba(0,0,0,.7)}#food i{display:block;width:140px;height:8px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}#food b{display:block;height:100%;background:#7fc15a;transition:width .5s}#food b.low{background:#e0533a}#food em{font-style:normal;color:var(--acc)}
+#xhair{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.5);display:none}#xhair:after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff}html.scope #xhair{display:block}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:40}#fade.on{opacity:1}
 #vname small{display:block;font:15px Barlow,sans-serif;color:var(--ink);opacity:.8}
 #race{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -155,7 +157,8 @@ html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch
 <div id="hud" class="hide">
   <div id="vname"></div>
   <div id="plist" class="hide"></div>
-  <div id="foothint" class="hide"><b>WASD</b> walk · <b>Shift</b> run · <b>Space</b> jump · <b>E</b> get in the car<br><b>F</b> light a campfire · <b>Z</b> sleep by the fire at night · drag to look around</div>
+  <div id="food"><span>FOOD</span><i><b id="foodb"></b></i><em id="meat"></em></div><div id="xhair"></div>
+  <div id="foothint" class="hide"><b>WASD</b> walk · <b>Shift</b> run · <b>Space</b> jump · <b>E</b> get in the car · <b>Right-click</b>/<b>Q</b> aim · <b>Click</b> shoot<br><b>F</b> light a campfire / cook meat · <b>Z</b> sleep by the fire at night · drag to look around</div>
   <div id="race" class="hide"><div id="rtime">0:00.0</div><div id="rcp"></div></div>
   <div id="clock"></div>
   <div id="msg"></div>
@@ -167,7 +170,7 @@ html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch
 <div id="touch" class="hide">
   <div id="tsteer"><div id="ttrack"></div><div id="tknob">◀ ▶</div></div>
   <button id="tb" class="pedal">Brake</button><button id="tg" class="pedal go">Gas</button>
-  <div id="tside"><button id="thb">HB</button><button id="tlo">LO</button><button id="tpark">P</button><button id="tout">Out</button><button id="tfire">Fire</button><button id="tsleep">Sleep</button><button id="twinch">Winch</button><button id="tlights">Lights</button><button id="tcam">Cam</button><button id="trec">Reset</button><button id="tm">☰</button></div>
+  <div id="tside"><button id="thb">HB</button><button id="tlo">LO</button><button id="taim">Aim</button><button id="tshoot">Shoot</button><button id="tpark">P</button><button id="tout">Out</button><button id="tfire">Fire</button><button id="tsleep">Sleep</button><button id="twinch">Winch</button><button id="tlights">Lights</button><button id="tcam">Cam</button><button id="trec">Reset</button><button id="tm">☰</button></div>
 </div>
 
 <style>
@@ -956,7 +959,7 @@ function extrude(pts, width, mat, o = {}) {
 const CAMPFIRE_O = { h: 1.9 };
 const quad = (a, c, b, n = 5) => { const out = []; for (let k = 1; k <= n; k++) { const t = k / n; out.push([(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]]); } return out; };
 const MODELS = {}, ASSETS = {}, APARTS = {};
-const ASSET_FILES = ['hiker', 'pine', 'rock1', 'rock2', 'fern', 'stump', 'campfire', 'chair', 'table', 'tent', 'cabin'];
+const ASSET_FILES = ['hiker', 'pine', 'rock1', 'rock2', 'fern', 'stump', 'campfire', 'chair', 'table', 'tent', 'cabin', 'hare', 'duck', 'rifle', 'deer', 'bear', 'boar'];
 function keep(o) { o.traverse(m => { if (m.geometry) m.geometry.userData.keep = 1; if (m.material) [].concat(m.material).forEach(x => x.userData.keep = 1); }); return o; }
 function floatGeo(g) { for (const k of Object.keys(g.attributes)) { const a = g.attributes[k]; if (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute) continue;
   const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent ? a.getComponent(i, j) : [a.getX, a.getY, a.getZ, a.getW][j].call(a, i); g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); } return g; }
@@ -1374,11 +1377,15 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); keys[e.code] = true; if (loading) return;
   if (state.mode === 'garage') { if (e.code === 'ArrowDown' || e.code === 'ArrowRight') pick((sel + 1) % VEH.length); if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') pick((sel + VEH.length - 1) % VEH.length); return; }
   if (e.code === 'Escape') togglePause(); if (paused) return;
-  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV' && !FOOT.on) toggleWinch(); if (e.code === 'KeyE') toggleFoot(); if (e.code === 'KeyF') lightFire(); if (e.code === 'KeyZ') trySleep(); if (e.code === 'KeyP' && !FOOT.on) setPark(!car.park); });
+  if (e.code === 'KeyL') toggleLow(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'KeyR') recover(); if (e.code === 'KeyH') cycleLights(); if (e.code === 'KeyV' && !FOOT.on) toggleWinch(); if (e.code === 'KeyE') toggleFoot(); if (e.code === 'KeyF') lightFire(); if (e.code === 'KeyZ') trySleep(); if (e.code === 'KeyP' && !FOOT.on) setPark(!car.park); if (e.code === 'KeyQ') { HUNT.rmb = false; setHuntAim(!HUNT.aim); } if (e.code === 'KeyX' && HUNT.aim) shoot(); });
 addEventListener('keyup', e => keys[e.code] = false);
-let drag = null; const orbit = { yaw: 0, pitch: 0, t: 0 };
+let drag = null; const orbit = { yaw: 0, pitch: 0, t: 0 }; let BASEFOV = camera.fov;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { if (!FOOT.on || state.mode === 'garage' || paused) return; if (e.pointerType === 'mouse' && e.button === 2) { HUNT.rmb = true; setHuntAim(true); e.stopImmediatePropagation(); return; } if (e.pointerType === 'mouse' && e.button === 0 && HUNT.aim) { shoot(); e.stopImmediatePropagation(); } }, true);
+addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 2 && HUNT.aim && HUNT.rmb !== false) setHuntAim(false); });
+addEventListener('mousemove', e => { if (HUNT.aim && document.pointerLockElement === canvas) { FOOT.camYaw -= e.movementX * 0.0022; HUNT.pitch = clamp(HUNT.pitch - e.movementY * 0.0022, -0.7, 0.7); } });
 canvas.addEventListener('pointerdown', e => { if (winchAim && state.mode !== 'garage') return; drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
-addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (FOOT.on) FOOT.camYaw -= (e.clientX - drag.x) * 0.006; else orbit.yaw -= (e.clientX - drag.x) * 0.006; orbit.pitch = clamp(orbit.pitch + (e.clientY - drag.y) * 0.004, -0.3, 1.0); drag.x = e.clientX; drag.y = e.clientY; orbit.t = 2; });
+addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (FOOT.on && HUNT.aim) { FOOT.camYaw -= (e.clientX - drag.x) * 0.003; HUNT.pitch = clamp(HUNT.pitch + (e.clientY - drag.y) * 0.003, -0.7, 0.7); drag.x = e.clientX; drag.y = e.clientY; return; } if (FOOT.on) FOOT.camYaw -= (e.clientX - drag.x) * 0.006; else orbit.yaw -= (e.clientX - drag.x) * 0.006; orbit.pitch = clamp(orbit.pitch + (e.clientY - drag.y) * 0.004, -0.3, 1.0); drag.x = e.clientX; drag.y = e.clientY; orbit.t = 2; });
 addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drag = null; }); addEventListener('pointercancel', () => drag = null);
 canvas.addEventListener('wheel', e => { camDist = clamp(camDist + e.deltaY * 0.005, 0.7, 2.2); }, { passive: true });
 // touch controls: drag-to-steer pad, pedals, buttons
@@ -1390,7 +1397,7 @@ const touch = { steer: 0, g: 0, b: 0, hb: 0 };
   const end = e => { if (e.pointerId !== sid) return; sid = null; touch.steer = 0; touch.jx = 0; touch.jy = 0; knob.style.transform = ''; }; pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
   for (const [id, k] of [['tg', 'g'], ['tb', 'b'], ['thb', 'hb']]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); touch[k] = 1; b.classList.add('on'); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { touch[k] = 0; b.classList.remove('on'); }); }
-  $('tlights').addEventListener('click', () => cycleLights()); $('tout').addEventListener('click', () => toggleFoot()); $('tpark').addEventListener('click', () => { if (!FOOT.on) setPark(!car.park); }); $('tfire').addEventListener('click', () => lightFire()); $('tsleep').addEventListener('click', () => trySleep()); $('twinch').addEventListener('click', () => toggleWinch());
+  $('tlights').addEventListener('click', () => cycleLights()); $('tout').addEventListener('click', () => toggleFoot()); $('taim').addEventListener('click', () => { HUNT.rmb = false; setHuntAim(!HUNT.aim); }); $('tshoot').addEventListener('pointerdown', e => { e.preventDefault(); shoot(); }); $('tpark').addEventListener('click', () => { if (!FOOT.on) setPark(!car.park); }); $('tfire').addEventListener('click', () => lightFire()); $('tsleep').addEventListener('click', () => trySleep()); $('twinch').addEventListener('click', () => toggleWinch());
   $('tlo').addEventListener('click', () => toggleLow()); $('tm').addEventListener('click', () => togglePause()); $('tcam').addEventListener('click', () => camMode = (camMode + 1) % 3); $('trec').addEventListener('click', () => recover()); }
 if (isTouch) { document.documentElement.classList.add('touch'); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault(), { passive: false }); }
 const gpPrev = {};
@@ -1444,6 +1451,10 @@ function recover() { if (FOOT.on) { flash('Get back in the car first'); return; 
 /* ================= Camera ================= */
 let camMode = 0, camDist = 1; const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function updateCamera(dt, snap) {
+  const wantFov = FOOT.on && HUNT.aim ? 34 : BASEFOV; if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); }
+  if (FOOT.on && HUNT.aim) { const y = FOOT.camYaw, p = HUNT.pitch + HUNT.kick, fx = Math.sin(y) * Math.cos(p), fy = Math.sin(p), fz = Math.cos(y) * Math.cos(p), rx = -Math.cos(y), rz = Math.sin(y);
+    const e = _v[6].set(FOOT.pos.x + rx * 0.62, FOOT.pos.y + 1.72, FOOT.pos.z + rz * 0.62), cp = _v[5].set(e.x - fx * 1.25, e.y - fy * 1.25, e.z - fz * 1.25);
+    camPos.copy(cp); camLook.set(e.x + fx * 20, e.y + fy * 20, e.z + fz * 20); camera.position.copy(cp); camera.up.set(0, 1, 0); camera.lookAt(camLook); return; }
   if (FOOT.on) { const tg = _v[6].set(FOOT.pos.x, FOOT.pos.y + 1.55, FOOT.pos.z), d = 4.6 * camDist, p = clamp(0.25 + orbit.pitch, -0.2, 1.2);
     const tp = _v[5].set(tg.x - Math.sin(FOOT.camYaw) * d * Math.cos(p), tg.y + Math.sin(p) * d, tg.z - Math.cos(FOOT.camYaw) * d * Math.cos(p)); const gh = gAt(tp.x, tp.z, tp.y, _v[7]) + 0.5; if (tp.y < gh) tp.y = gh;
     const k = snap ? 1 : 1 - Math.exp(-dt * 10); camPos.lerp(tp, k); camLook.lerp(tg, k); camera.position.copy(camPos); camera.up.set(0, 1, 0); camera.lookAt(camLook); return; }
@@ -1743,7 +1754,7 @@ function exitCar() {
   FOOT.pos.set(side.x, gAt(side.x, side.z, car.pos.y + 1, _v[3]), side.z); FOOT.vy = 0; const fw = _v[1].set(0, 0, 1).applyQuaternion(car.q); FOOT.yaw = FOOT.camYaw = Math.atan2(fw.x, fw.z);
   car.park = true; $('tpark').classList.add('on'); FOOT.on = true; scene.add(HIKER.g); orbit.pitch = 0.15; syncFootUI(); flash('On foot', isTouch ? 'Use the pad to walk. Tap Car to get back in.' : 'WASD to walk, Shift to run, E to get back in');
 }
-function leaveFoot() { FOOT.on = false; if (HIKER) scene.remove(HIKER.g); syncFootUI(); }
+function leaveFoot() { if (HUNT.aim) setHuntAim(false); HUNT.cook = null; FOOT.on = false; if (HIKER) scene.remove(HIKER.g); syncFootUI(); }
 function enterCar() { if (FOOT.pos.distanceTo(car.pos) > 3.6) { flash('Too far from the car', 'Walk up to it first'); return; } leaveFoot(); orbit.yaw = 0; orbit.pitch = 0; }
 function toggleFoot() { if (state.mode === 'garage') return; if (FOOT.on) enterCar(); else exitCar(); }
 function syncFootUI() { $('speed').classList.toggle('hide', FOOT.on); $('foothint').classList.toggle('hide', !FOOT.on); $('tout').textContent = FOOT.on ? 'Car' : 'Out'; $('help').classList.toggle('hide', FOOT.on); }
@@ -1751,9 +1762,9 @@ function stepFoot(dt) {
   if (!FOOT.on) return; let mx = ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0), mz = ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0);
   if (touch.jx || touch.jy) { mx = touch.jx; mz = touch.jy; } const run = keys.ShiftLeft || keys.ShiftRight || touch.g, mag = Math.min(1, Math.hypot(mx, mz));
   const cy = FOOT.camYaw, fx = Math.sin(cy), fz = Math.cos(cy), dirx = fx * mz - fz * mx, dirz = fz * mz + fx * mx, dl = Math.hypot(dirx, dirz) || 1;
-  let want = mag * (run ? 5.2 : 2.2); const wdepth = HASWATER && !ICE ? WATER - hAt(FOOT.pos.x, FOOT.pos.z) : 0; if (wdepth > 0.4) want *= 0.5;
+  const starving = HUNT.food <= 0; let want = mag * (run && !starving && !HUNT.aim ? 5.2 : HUNT.aim ? 1.0 : starving ? 1.6 : 2.2); const wdepth = HASWATER && !ICE ? WATER - hAt(FOOT.pos.x, FOOT.pos.z) : 0; if (wdepth > 0.4) want *= 0.5;
   FOOT.spd += clamp(want - FOOT.spd, -12 * dt, 8 * dt);
-  if (mag > 0.05) { const ty = Math.atan2(dirx, dirz); let d = ty - FOOT.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; FOOT.yaw += d * Math.min(1, dt * 10); }
+  if (HUNT.aim) FOOT.yaw = FOOT.camYaw; else if (mag > 0.05) { const ty = Math.atan2(dirx, dirz); let d = ty - FOOT.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; FOOT.yaw += d * Math.min(1, dt * 10); }
   const nx = FOOT.pos.x + (mag > 0.05 ? dirx / dl : Math.sin(FOOT.yaw)) * FOOT.spd * dt, nz = FOOT.pos.z + (mag > 0.05 ? dirz / dl : Math.cos(FOOT.yaw)) * FOOT.spd * dt;
   if (!(HASWATER && !ICE && WATER - hAt(nx, nz) > 1.15)) { FOOT.pos.x = clamp(nx, -480, 480); FOOT.pos.z = clamp(nz, -480, 480); }
   const push = (ox, oz, r) => { const dx = FOOT.pos.x - ox, dz = FOOT.pos.z - oz, d = Math.hypot(dx, dz), md = r + 0.32; if (d < md && d > 1e-4) { FOOT.pos.x += dx / d * (md - d); FOOT.pos.z += dz / d * (md - d); } };
@@ -1763,11 +1774,11 @@ function stepFoot(dt) {
   for (const n of NPCS) for (const k of [-1, 1]) push(n.pos.x + n.fwd.x * k * n.spec.wb * 0.4, n.pos.z + n.fwd.z * k * n.spec.wb * 0.4, 1.0);
   for (const f of FIRES) push(f.x, f.z, 0.7);
   const gy = gAt(FOOT.pos.x, FOOT.pos.z, FOOT.pos.y + 0.7, _v[3]);
-  if ((keys.Space || touch.hb) && FOOT.pos.y <= gy + 0.02) FOOT.vy = 4.6;
+  if ((keys.Space || touch.hb) && !HUNT.aim && FOOT.pos.y <= gy + 0.02) FOOT.vy = 4.6;
   FOOT.vy -= 13 * dt; FOOT.pos.y += FOOT.vy * dt; if (FOOT.pos.y <= gy) { FOOT.pos.y = gy; FOOT.vy = 0; }
   FOOT.phase += FOOT.spd * dt * 3.2; const sw = Math.sin(FOOT.phase) * Math.min(1, FOOT.spd / 2) * (run ? 0.85 : 0.6), H2 = HIKER;
   H2.g.position.copy(FOOT.pos); H2.g.rotation.y = FOOT.yaw;
-  if (H2.model) { const ws = FOOT.spd / 1.35; if (FOOT.spd > 0.12) { H2.mixer.update(dt * ws); } else { let t = H2.act.time, d = H2.rest - t, L = H2.clip.duration; if (d > L / 2) d -= L; if (d < -L / 2) d += L; H2.mixer.update(clamp(d, -dt * 0.8, dt * 0.8)); } return; }
+  if (H2.model) { const ws = FOOT.spd / 1.35; if (FOOT.spd > 0.12 && !HUNT.aim) { H2.mixer.update(dt * ws); } else { let t = H2.act.time, d = H2.rest - t, L = H2.clip.duration; if (d > L / 2) d -= L; if (d < -L / 2) d += L; H2.mixer.update(clamp(d, -dt * 0.8, dt * 0.8)); } return; }
   H2.lLeg.rotation.x = sw; H2.rLeg.rotation.x = -sw; H2.lArm.rotation.x = -sw * 0.9; H2.rArm.rotation.x = sw * 0.9;
 }
 
@@ -1794,6 +1805,7 @@ function makeKit(f, yawToFire) {
   return k;
 }
 function lightFire() {
+  if (tryCook()) return;
   if (!FOOT.on) { flash('Get out first', isTouch ? 'Tap Out to leave the car' : 'Press E to get out of the car'); return; }
   let ring = null; for (const r of FIRE_RINGS) if (!r.lit && Math.hypot(r.x - FOOT.pos.x, r.z - FOOT.pos.z) < 4.5) ring = r;
   let x, z, y; if (ring) { x = ring.x; z = ring.z; y = ring.y; ring.lit = true; } else { x = FOOT.pos.x + Math.sin(FOOT.yaw) * 1.6; z = FOOT.pos.z + Math.cos(FOOT.yaw) * 1.6; y = gAt(x, z, FOOT.pos.y + 1, _v[3]);
@@ -1822,9 +1834,135 @@ function trySleep() {
   const me = FOOT.on ? FOOT.pos : car.pos; if (!FIRES.some(f => Math.hypot(f.x - me.x, f.z - me.z) < 7)) { flash('Find your campfire', 'Light a fire and stand near it to sleep'); return; }
   if (CLOCK > 5.5 && CLOCK < 19) { flash('Not tired yet', 'You can sleep once it gets dark (after 19:00)'); return; }
   sleeping = true; const fd = $('fade'); fd.classList.add('on');
-  setTimeout(() => { CLOCK = 7; const tp = todParams(); applyLighting(tp); regenEnv(tp); setTimeout(() => { fd.classList.remove('on'); sleeping = false; flash('Good morning', 'You slept by the fire until 07:00'); }, 900); }, 1300);
+  setTimeout(() => { CLOCK = 7; HUNT.food = Math.max(5, HUNT.food - 15); const tp = todParams(); applyLighting(tp); regenEnv(tp); setTimeout(() => { fd.classList.remove('on'); sleeping = false; flash('Good morning', 'You slept by the fire until 07:00'); }, 900); }, 1300);
 }
 const fmtClock = () => { const h = Math.floor(CLOCK), m = Math.floor((CLOCK - h) * 60); return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; };
+
+/* ================= Hunting & food ================= */
+const ASPEC = {
+  hare: { model: 'hare', len: 0.62, walk: 1.0, run: 8.5, flee: 20, hp: 1, meat: 1, r: 0.32, cy: 0.25, clips: { idle: /idle/i, walk: /walk/i, run: /run/i }, name: 'hare' },
+  duck: { model: 'duck', len: 0.58, walk: 0.45, run: 3.2, flee: 14, hp: 1, meat: 1, r: 0.3, cy: 0.25, clips: {}, water: 1, name: 'duck' },
+  deer: { model: 'deer', len: 2.0, walk: 1.4, run: 11, flee: 40, hp: 1, meat: 3, r: 0.75, cy: 1.0, clips: { idle: /idle/i, walk: /walk_forward/i, run: /run_forward/i }, name: 'deer' },
+  boar: { model: 'boar', len: 1.35, walk: 1.0, run: 7.5, flee: 26, hp: 2, meat: 2, r: 0.6, cy: 0.5, clips: { idle: /idle/i, walk: /walk/i, run: /run|gallop|trot/i }, name: 'wild boar' },
+  bear: { model: 'bear', len: 2.1, walk: 1.2, run: 9.5, flee: 0, hp: 3, meat: 4, r: 0.95, cy: 0.8, clips: { idle: /idle/i, walk: /walk/i, run: /run/i }, bear: 1, name: 'bear' },
+};
+const ANIMALS = [], HUNT = { food: 100, raw: 0, aim: false, pitch: 0.05, reload: 0, cook: null, warned: false, kick: 0, gunT: 0 };
+const ANIM_ROOT = new THREE.Group(); scene.add(ANIM_ROOT);
+const MFLASH = new THREE.PointLight(0xffc070, 0, 18, 2); MFLASH.position.set(0, -500, 0); scene.add(MFLASH);
+function prepSpecies(sp) {
+  if (sp.ready !== undefined) return sp.ready; const src = ASSETS[sp.model]; if (!src) return sp.ready = false;
+  src.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(src), sz = bb.getSize(new THREE.Vector3());
+  sp.k = sp.len / Math.max(sz.x, sz.z); sp.rotY = sp.rotY ?? (sz.x > sz.z ? -Math.PI / 2 : 0) + (sp.flip ? Math.PI : 0); sp.y0 = -bb.min.y * sp.k;
+  const clips = ASSETS[sp.model + '_anim'] || [];
+  for (const c of clips) { let best = null, bt = 0; for (const t of c.tracks) { if (!t.name.endsWith('.position')) continue; const v = t.values; let mn = [1e9, 1e9], mx = [-1e9, -1e9]; for (let i = 0; i < v.length; i += 3) { mn[0] = Math.min(mn[0], v[i]); mx[0] = Math.max(mx[0], v[i]); mn[1] = Math.min(mn[1], v[i + 2]); mx[1] = Math.max(mx[1], v[i + 2]); } const tr = Math.max(mx[0] - mn[0], mx[1] - mn[1]); if (tr > bt) { bt = tr; best = t; } }
+    if (best && bt * sp.k > sp.len * 0.25) { const v = best.values; for (let i = 3; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; } } }
+  sp.cl = {}; for (const k of ['idle', 'walk', 'run']) sp.cl[k] = clips.find(c => sp.clips[k] && sp.clips[k].test(c.name)) || clips.find(c => /walk/i.test(c.name)) || clips[0] || null;
+  return sp.ready = true;
+}
+function spotFor(sp, far) {
+  const P = FOOT.on ? FOOT.pos : car.pos;
+  for (let i = 0; i < 200; i++) { const x = (Math.random() - 0.5) * 900, z = (Math.random() - 0.5) * 900; if (Math.hypot(x - P.x, z - P.z) < (far || 50)) continue; const h = hAt(x, z);
+    if (sp.water) { if (!HASWATER || ICE || h > WATER + 0.6 || h < WATER - 1.5) continue; } else { if (HASWATER && !ICE && h < WATER + 0.4) continue; const sl = Math.abs(hAt(x + 2, z) - hAt(x - 2, z)) + Math.abs(hAt(x, z + 2) - hAt(x, z - 2)); if (sl > 2.2) continue; }
+    return [x, z]; }
+  return null;
+}
+function makeAnimal(key) {
+  const sp = ASPEC[key]; if (!prepSpecies(sp)) return null; const at = spotFor(sp); if (!at) return null;
+  const g = new THREE.Group(), body = SkeletonUtils.clone(ASSETS[sp.model]); body.scale.setScalar(sp.k); body.rotation.y = sp.rotY; body.position.y = sp.y0; g.add(body);
+  body.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); g.rotation.order = 'YXZ'; ANIM_ROOT.add(g);
+  const mixer = new THREE.AnimationMixer(body), acts = {}; for (const k of ['idle', 'walk', 'run']) if (sp.cl[k]) acts[k] = mixer.clipAction(sp.cl[k]);
+  const a = { key, sp, g, mixer, acts, cur: null, pos: new THREE.Vector3(at[0], hAt(at[0], at[1]), at[1]), yaw: Math.random() * 6.28, tgt: 0, st: 'idle', t: Math.random() * 5, spd: 0, hp: sp.hp, dead: false, deadT: 0, scared: 0, cool: 0 };
+  a.tgt = a.yaw; setClip(a, 'idle'); mixer.update(Math.random() * 2); ANIMALS.push(a); return a;
+}
+function setClip(a, k) { const act = a.acts[k] || a.acts.walk; if (!act || a.cur === act) return; act.reset().setEffectiveWeight(1).fadeIn(0.25).play(); if (a.cur) a.cur.fadeOut(0.25); a.cur = act; a.curK = k; }
+function clearAnimals() { for (const a of ANIMALS) { ANIM_ROOT.remove(a.g); a.mixer.stopAllAction(); } ANIMALS.length = 0; }
+function spawnAnimals() {
+  clearAnimals(); if (NET.role) return; const forest = ['valley', 'farm', 'jungle', 'park', 'camp', 'alpine'].includes(MAPID);
+  const N = { hare: MAPID === 'canyon' ? 6 : 14, duck: HASWATER && !ICE ? 10 : 0, deer: forest ? 12 : 5, boar: ['jungle', 'valley', 'park', 'camp', 'farm'].includes(MAPID) ? 6 : 0, bear: ['camp', 'alpine', 'valley', 'park'].includes(MAPID) ? 2 : 0 };
+  for (const [k, n] of Object.entries(N)) for (let i = 0; i < n; i++) makeAnimal(k);
+}
+function animalPush(a, ox, oz, r) { const dx = a.pos.x - ox, dz = a.pos.z - oz, d = Math.hypot(dx, dz), md = r + a.sp.r * 0.6; if (d < md && d > 1e-4) { a.pos.x += dx / d * (md - d); a.pos.z += dz / d * (md - d); a.tgt += 0.6; } }
+function stepAnimals(dt) {
+  const P = FOOT.on ? FOOT.pos : car.pos, running = FOOT.on && FOOT.spd > 3, carLoud = !FOOT.on && Math.abs(car.speed) > 1.5;
+  for (let i = ANIMALS.length - 1; i >= 0; i--) { const a = ANIMALS[i], sp = a.sp, dx = P.x - a.pos.x, dz = P.z - a.pos.z, d = Math.hypot(dx, dz);
+    if (a.gone) { a.respawn -= dt; if (a.respawn < 0) { ANIM_ROOT.remove(a.g); ANIMALS.splice(i, 1); makeAnimal(a.key); } continue; }
+    a.g.visible = d < 260; if (!a.g.visible && !a.dead) continue;
+    if (a.dead) { a.deadT += dt; const k = Math.min(1, a.deadT / 0.6), roll = (Math.PI / 2) * (1 - (1 - k) * (1 - k)); a.g.rotation.set(0, a.yaw, roll * a.side); a.g.position.set(a.pos.x, a.pos.y + sp.r * 0.45 * roll / (Math.PI / 2), a.pos.z);
+      if (FOOT.on && d < Math.max(2.2, sp.r * 2.6)) { HUNT.raw += sp.meat; flash('+' + sp.meat + ' raw meat', 'Cook it at a campfire: stand by a lit fire and press ' + (isTouch ? 'Fire' : 'F')); a.gone = true; a.respawn = 60 + Math.random() * 60; a.g.visible = false; sfxPick(); }
+      continue; }
+    a.scared = Math.max(0, a.scared - dt); a.cool = Math.max(0, a.cool - dt);
+    if (sp.bear) { if (FOOT.on && (d < 32 || a.scared > 0) && a.cool <= 0) { if (a.st !== 'charge') flash('A bear is charging!', 'Shoot it or run back to your car'); a.st = 'charge'; } else if (a.st === 'charge') { a.st = 'walk'; a.t = 4; a.tgt = Math.atan2(-dx, -dz); } }
+    else if ((FOOT.on && d < sp.flee * (running ? 1.7 : 1)) || (carLoud && d < 40) || a.scared > 0) { if (a.st !== 'flee') { a.t = 5 + Math.random() * 4; a.tgt = Math.atan2(-dx, -dz) + (Math.random() - 0.5) * 0.8; } a.st = 'flee'; }
+    a.t -= dt;
+    if (a.st === 'flee' && a.t < 0) { a.st = 'idle'; a.t = 2 + Math.random() * 4; }
+    else if (a.st === 'idle' && a.t < 0) { a.st = 'walk'; a.t = 3 + Math.random() * 6; a.tgt = a.yaw + (Math.random() - 0.5) * 2.5; }
+    else if (a.st === 'walk' && a.t < 0) { a.st = 'idle'; a.t = 3 + Math.random() * 7; }
+    if (a.st === 'charge') { a.tgt = Math.atan2(dx, dz); if (d < 1.4 + sp.r) bearAttack(a); }
+    const want = a.st === 'idle' ? 0 : a.st === 'walk' ? sp.walk : sp.run; a.spd += clamp(want - a.spd, -8 * dt, 5 * dt);
+    let dy = a.tgt - a.yaw; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283; a.yaw += clamp(dy, -dt * (a.st === 'walk' ? 1.5 : 5), dt * (a.st === 'walk' ? 1.5 : 5));
+    if (a.spd > 0.01) { const nx = a.pos.x + Math.sin(a.yaw) * a.spd * dt, nz = a.pos.z + Math.cos(a.yaw) * a.spd * dt, h0 = hAt(a.pos.x, a.pos.z), h1 = hAt(nx, nz);
+      let ok = Math.abs(nx) < 470 && Math.abs(nz) < 470 && (h1 - h0) / Math.max(1e-3, a.spd * dt) < 1.1;
+      if (sp.water) ok = ok && HASWATER && h1 < WATER + 1.2; else if (HASWATER && !ICE) ok = ok && h1 > WATER + 0.25;
+      if (ok) { a.pos.x = nx; a.pos.z = nz; } else { a.tgt = a.yaw + Math.PI * (0.6 + Math.random() * 0.8); if (a.st === 'idle') a.spd = 0; } }
+    if (d < 60) { const cx = Math.floor(a.pos.x / 10), cz = Math.floor(a.pos.z / 10); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const L = OB.get((cx + u) + ',' + (cz + v)); if (L) for (const o of L) if (o.y0 === undefined) animalPush(a, o.x, o.z, o.r); }
+      if (!sp.bear || a.st !== 'charge') { const cf = _v[2].set(0, 0, 1).applyQuaternion(car.q); for (const k of [-0.32, 0, 0.32]) animalPush(a, car.pos.x + cf.x * k * car.dims.L, car.pos.z + cf.z * k * car.dims.L, car.dims.W * 0.5); } }
+    const h = hAt(a.pos.x, a.pos.z); a.pos.y = sp.water && HASWATER && h < WATER - 0.08 ? WATER - 0.14 : gAt(a.pos.x, a.pos.z, a.pos.y + 1, _v[3]);
+    a.g.position.copy(a.pos); a.g.rotation.set(0, a.yaw, 0);
+    const ck = a.spd < 0.08 ? 'idle' : a.spd < (sp.walk + sp.run) * 0.4 ? 'walk' : 'run'; setClip(a, ck);
+    if (a.cur) a.cur.timeScale = ck === 'idle' ? (a.acts.idle && a.acts.idle !== a.acts.walk ? 1 : 0.15) : ck === 'walk' ? a.spd / sp.walk : Math.max(0.6, a.spd / sp.run * 1.1);
+    if (d < 140) a.mixer.update(dt);
+  }
+}
+function bearAttack(a) {
+  a.st = 'walk'; a.cool = 25; a.t = 8; a.tgt = a.yaw + Math.PI; a.spd = 0; const lost = HUNT.raw; HUNT.raw = 0; HUNT.food = Math.max(0, HUNT.food - 20); setHuntAim(false);
+  const fd = $('fade'); fd.classList.add('on'); setTimeout(() => { if (FOOT.on) { FOOT.pos.copy(car.pos); leaveFoot(); } fd.classList.remove('on'); flash('The bear got you!', (lost ? 'You dropped your meat. ' : '') + 'You made it back to your car.'); }, 1100);
+}
+function hurtAnimal(a) {
+  a.hp--; sfxHit(); if (a.hp > 0) { if (a.sp.bear) { a.st = 'charge'; a.cool = 0; } else { a.scared = 8; } flash('Hit!', 'The ' + a.sp.name + ' is still going'); return; }
+  a.dead = true; a.deadT = 0; a.side = Math.random() > 0.5 ? 1 : -1; a.mixer.stopAllAction(); flash('You got a ' + a.sp.name + '!', 'Walk up to it to collect the meat');
+}
+function setHuntAim(on) {
+  if (on && !FOOT.on) { flash('Get out first', isTouch ? 'Tap Out, then Aim' : 'Press E to get out, then hold right-click or Q to aim'); return; }
+  HUNT.aim = on; document.documentElement.classList.toggle('scope', on); $('taim').classList.toggle('on', on);
+  if (on) { HUNT.pitch = 0.05; if (!isTouch) try { canvas.requestPointerLock(); } catch (e) {} } else if (document.pointerLockElement) document.exitPointerLock();
+}
+function shoot() {
+  if (!FOOT.on) { flash('Get out first'); return; } if (!HUNT.aim) { setHuntAim(true); return; } if (HUNT.reload > 0) return;
+  HUNT.reload = 1.2; HUNT.kick = 0.06; HUNT.gunT = 0.06; sfxGun();
+  const o = camera.position.clone(), dir = _v[9].set(0, 0, -1).applyQuaternion(camera.quaternion).normalize(), p = new THREE.Vector3();
+  const tip = _v[10].copy(o).addScaledVector(dir, 1.2); MFLASH.position.copy(tip); MFLASH.intensity = 30;
+  for (const a of ANIMALS) if (!a.dead && !a.gone && a.pos.distanceTo(o) < 180) { a.scared = 9; if (a.sp.bear && a.pos.distanceTo(o) < 70) { a.st = 'charge'; a.cool = 0; } }
+  for (let s = 1; s < 320; s += 0.35) { p.copy(o).addScaledVector(dir, s);
+    if (p.y < hAt(p.x, p.z)) { emit(p, _v[6].set(0, 2, 0), MAP.pal[1].map(q => q * 0.9)); return; }
+    for (const a of ANIMALS) { if (a.dead || a.gone || !a.g.visible) continue; const sp = a.sp; const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+      for (const k of [-0.32, 0, 0.32]) { const cx = a.pos.x + fx * sp.len * k, cz = a.pos.z + fz * sp.len * k, cy = a.pos.y + sp.cy; if ((p.x - cx) ** 2 + (p.y - cy) ** 2 + (p.z - cz) ** 2 < (sp.r * 1.25) ** 2) { hurtAnimal(a); return; } } }
+    if ((s | 0) % 2 === 0) { const L = OB.get(Math.floor(p.x / 10) + ',' + Math.floor(p.z / 10)); if (L) for (const ob of L) if (Math.hypot(p.x - ob.x, p.z - ob.z) < ob.r * 0.8 && (ob.y0 === undefined ? p.y < hAt(ob.x, ob.z) + 9 : p.y > ob.y0 && p.y < ob.y1)) { emit(p, _v[6].set(0, 1.5, 0), [0.4, 0.3, 0.2]); return; } }
+  }
+}
+let NB = null; const noiseBuf = () => { if (!NB) { NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return NB; };
+function sfxGun() { if (!AC || !eng) return; const t = AC.currentTime, s = AC.createBufferSource(); s.buffer = noiseBuf(); const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(7000, t); f.frequency.exponentialRampToValueAtTime(250, t + 0.5);
+  const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1.0, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1); s.connect(f).connect(g).connect(eng.master); s.start(t); s.stop(t + 1.2);
+  const o = AC.createOscillator(), og = AC.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.2); og.gain.setValueAtTime(0.7, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.connect(og).connect(eng.master); o.start(t); o.stop(t + 0.3);
+  setTimeout(() => { if (!AC) return; const t2 = AC.currentTime, c = AC.createBufferSource(); c.buffer = noiseBuf(); const cf = AC.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 2500; const cg = AC.createGain(); cg.gain.setValueAtTime(0.25, t2); cg.gain.exponentialRampToValueAtTime(0.001, t2 + 0.08); c.connect(cf).connect(cg).connect(eng.master); c.start(t2); c.stop(t2 + 0.1); }, 650); }
+function sfxHit() { if (!AC || !eng) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = 180; g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g).connect(eng.master); o.start(t); o.stop(t + 0.15); }
+function sfxPick() { if (!AC || !eng) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.setValueAtTime(780, t + 0.08); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.connect(g).connect(eng.master); o.start(t); o.stop(t + 0.3); }
+function tryCook() {
+  if (!FOOT.on || HUNT.raw <= 0 || HUNT.cook) return false; const f = FIRES.find(f => Math.hypot(f.x - FOOT.pos.x, f.z - FOOT.pos.z) < 4); if (!f) return false;
+  HUNT.cook = { t: 0 }; flash('Cooking…', 'Stay by the fire'); return true;
+}
+function stepFood(dt) {
+  if (state.mode === 'garage' || paused || sleeping) return;
+  const rate = FOOT.on ? (FOOT.spd > 3 ? 0.22 : 0.11) : 0.05; HUNT.food = Math.max(0, HUNT.food - rate * dt);
+  if (HUNT.food < 20 && !HUNT.warned) { HUNT.warned = true; flash("You're getting hungry", 'Hunt an animal and cook it at a campfire'); } if (HUNT.food > 35) HUNT.warned = false;
+  if (HUNT.cook) { HUNT.cook.t += dt; const f = FIRES.find(f => Math.hypot(f.x - FOOT.pos.x, f.z - FOOT.pos.z) < 5); if (!FOOT.on || !f) { HUNT.cook = null; flash('Cooking stopped', 'Stay by the fire'); }
+    else if (HUNT.cook.t > 3) { HUNT.cook = null; HUNT.raw--; HUNT.food = Math.min(100, HUNT.food + 30); sfxPick(); flash('Yum! Ate cooked meat', 'Food ' + Math.round(HUNT.food) + '%' + (HUNT.raw ? ' · ' + HUNT.raw + ' raw left, press ' + (isTouch ? 'Fire' : 'F') + ' to cook more' : '')); } }
+  HUNT.reload = Math.max(0, HUNT.reload - dt); HUNT.kick *= Math.exp(-dt * 12); if (HUNT.gunT > 0) { HUNT.gunT -= dt; if (HUNT.gunT <= 0) { MFLASH.intensity = 0; MFLASH.position.y = -500; } }
+  $('foodb').style.width = HUNT.food + '%'; $('foodb').className = HUNT.food < 20 ? 'low' : ''; $('meat').textContent = HUNT.cook ? 'Cooking ' + Math.round(HUNT.cook.t / 3 * 100) + '%' : HUNT.raw ? 'Raw meat ×' + HUNT.raw : '';
+}
+let RIFLE = null;
+function rifleMesh() { if (RIFLE !== null) return RIFLE; const p = assetParts('rifle', { w: 1.1, rotY: Math.PI }); if (!p) return RIFLE = false; const g = new THREE.Group(); for (const q of p) { const m = new THREE.Mesh(q.g, q.m); m.castShadow = true; g.add(m); } return RIFLE = g; }
+function poseRifle() { const r = rifleMesh(); if (!r || !HIKER) return; if (r.parent !== HIKER.g) HIKER.g.add(r);
+  if (HUNT.aim) { r.position.set(-0.2, 1.42 - HUNT.kick, 0.36 - HUNT.kick * 2); r.rotation.set(-HUNT.pitch - HUNT.kick * 3, 0, 0); } else { r.position.set(0.02, 1.25, -0.2); r.rotation.set(-1.35, 0, 0.55); } }
 
 /* ================= Main loop ================= */
 const clock = new THREE.Clock(); let acc = 0, showAng = 0;
@@ -1851,7 +1989,7 @@ function frame() {
     if (state.race && state.race.t < 0) { inp.thr = 0; inp.brk = 0; inp.hb = true; }
     acc += dt; let n = 0; while (acc > 1 / 240 && n < 30) { prevPos.copy(car.pos); prevQ.copy(car.q); physStep(1 / 240, inp); acc -= 1 / 240; n++; } if (n >= 30) acc = 0;
     if (state.mode !== 'garage') {
-      stepRace(dt); stepTracks(); netTick(dt); if (!paused) stepFoot(dt);
+      stepRace(dt); stepTracks(); netTick(dt); if (!paused) { stepFoot(dt); stepAnimals(dt); poseRifle(); } stepFood(dt);
       if (car.contacts === 0) car.air = (car.air || 0) + dt; else { if (car.air > 0.6) flash('Big air!', car.air.toFixed(1) + ' seconds'); car.air = 0; }
       const sp = Math.abs(car.speed);
       if (car.contacts && (car.slip > 0.15 || (sp > 4 && [1, 2, 4, 5, 8].includes(car.surf)))) car.mesh.wheels.forEach(wh => { if (Math.random() > (car.surf === 2 || car.surf === 5 ? 0.6 : 0.3)) return;
@@ -1886,8 +2024,8 @@ async function loadMap(id, trail = 0) {
   await step('Shaping ' + MAP.name + '…', 32); buildHeights();
   await step('Painting the ground…', 46); buildTerrain();
   await step('Building villages…', 58); buildBuildings();
-  await step('Growing plants and placing rocks…', 70); buildNature(); cullT = 0;
-  await step('Lighting the sky…', 86); $('clock').textContent = ''; applyTOD(); buildWeather(); setTrail(trail);
+  await step('Growing plants and placing rocks…', 70); buildNature(); cullT = 0; clearAnimals();
+  spawnAnimals(); await step('Lighting the sky…', 86); $('clock').textContent = ''; applyTOD(); buildWeather(); setTrail(trail);
   await step('Ready', 100); $('load').classList.add('hide'); loading = false;
 }
 await step('Loading the vehicle models…', 10); await loadModels(); sel = Math.max(0, VEH.findIndex(v => v.id === settings.last));
@@ -1897,7 +2035,7 @@ pick(sel); renderer.compile(scene, camera);
 $('load').classList.add('hide'); $('garage').classList.remove('hide');
 frame();
 { const j = new URLSearchParams(location.search).get('join'); if (j) { $('lobby').classList.remove('hide'); $('lcode').value = j.toUpperCase(); lmsg('Type your name, then press Join.'); } }
-window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, ASSETS, scene, VEGT: () => VEGT, get HIKER() { return HIKER; }, FOOT, toggleFoot, lightFire, trySleep, get CLOCK() { return CLOCK; }, set CLOCK(v) { CLOCK = v; }, get FIRE_RINGS() { return FIRE_RINGS; }, get OB() { return OB; }, stepNPCs, spawnNPCs, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
+window.__game = { car, state, start, physStep, hAt, VEH, pick, loadMap, camera, renderer, syncMesh, NET, REMOTES, netCreate, netJoin, setTrail, get BUILD() { return BUILD; }, ASSETS, ANIMALS, HUNT, shoot, setHuntAim, spawnAnimals, scene, VEGT: () => VEGT, get HIKER() { return HIKER; }, FOOT, toggleFoot, lightFire, trySleep, get CLOCK() { return CLOCK; }, set CLOCK(v) { CLOCK = v; }, get FIRE_RINGS() { return FIRE_RINGS; }, get OB() { return OB; }, stepNPCs, spawnNPCs, get PLAT() { return PLAT; }, NPCS, toggleWinch, cycleLights, gAt, get FEATS() { return FEATS; }, featH, get MAPID() { return MAPID; } };
 </script>
 </body>
 </html>

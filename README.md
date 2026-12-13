@@ -40,7 +40,9 @@ Every map has three trails: a loop and two point-to-point routes. Pick one in th
 | H | Lights | Headlights: Auto, On or Off |
 | P | P | Park: locks all four wheels so the car can't roll. It goes into Park by itself when you get out. Press gas or brake to drive off |
 | E | Out / Car | Get out of the car (when stopped), or get back in. On foot: WASD walk, Shift run, Space jump |
+| F | Fire / Cook | On foot: light a campfire, or cook raw meat when you're standing by a lit fire |
 | F | Fire | On foot: light a campfire and pitch a tent. Use a campsite's fire ring or any dry spot |
+| Right-click / Q | Aim | On foot: raise the rifle and look through the scope. Click (or X) to shoot |
 | Z | Sleep | Sleep by your fire at night (after 19:00) and wake at 07:00 |
 | C | Cam | Change camera |
 | R | Reset | Recover the vehicle |
@@ -66,6 +68,10 @@ The game is one `index.html` file plus the vehicle model files. It uses [three.j
 The Series III, Range Rover Classic, Defender 90 and 2022 Range Rover bodies are 3D models from Sketchfab, used under their licenses.
 
 
+## Hunting and food
+
+Your **food bar** (top of the screen) slowly goes down. It drops faster when you run and slower when you drive. Hares, ducks and red deer wander the maps. Get out of the car, sneak up (they run from engines and from people who get too close), aim with right-click or Q, and shoot. Walk up to the animal to collect its raw meat, then cook it at a lit campfire with F. Each piece fills 30% of your food bar. If the bar hits zero you can't run until you eat.
+
 ## Scenery and character models
 
 These models come from Sketchfab under the Creative Commons Attribution license (CC BY 4.0). They were simplified and compressed for the web:
@@ -82,5 +88,9 @@ These models come from Sketchfab under the Creative Commons Attribution license 
 | Camp chairs | Camping Chair | lpfeffer |
 | Picnic tables | Picnic Table | 3x1S7 |
 | Log cabins | Wooden Log Cabin | donnichols |
+| Hares | Hare (animated) | bluekiwi.dog |
+| Ducks | Mallard Duck (Male) | ucdavisterc |
+| Red deer | Deer-red | Suiteofart |
+| Rifle | Hunting Rifle | Charlie Tinley |
 
 License: https://creativecommons.org/licenses/by/4.0/
