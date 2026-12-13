@@ -70,7 +70,7 @@ The Series III, Range Rover Classic, Defender 90 and 2022 Range Rover bodies are
 
 ## Hunting and food
 
-Your **food bar** (top of the screen) slowly goes down. It drops faster when you run and slower when you drive. Hares, ducks and red deer wander the maps. Get out of the car, sneak up (they run from engines and from people who get too close), aim with right-click or Q, and shoot. Walk up to the animal to collect its raw meat, then cook it at a lit campfire with F. Each piece fills 30% of your food bar. If the bar hits zero you can't run until you eat.
+Your **food bar** (top of the screen) slowly goes down. It drops faster when you run and slower when you drive. Hares, ducks, red deer and wild boar wander the maps. Get out of the car, sneak up (they run from engines and from people who get too close), aim with right-click or Q, and shoot. Walk up to the animal to collect its raw meat, then cook it at a lit campfire with F. Each piece fills 30% of your food bar. If the bar hits zero you can't run until you eat.
 
 ## Scenery and character models
 
@@ -92,5 +92,9 @@ These models come from Sketchfab under the Creative Commons Attribution license 
 | Ducks | Mallard Duck (Male) | ucdavisterc |
 | Red deer | Deer-red | Suiteofart |
 | Rifle | Hunting Rifle | Charlie Tinley |
+| Wild boar | Boar | anru97580 |
+| Roof bag | Military Duffel bag | Sousinho |
+| Roof bag | Camping sleeping bag | Fochdog |
+| Jerry cans | Game Ready Jerry Cans | Liam3D |
 
 License: https://creativecommons.org/licenses/by/4.0/
