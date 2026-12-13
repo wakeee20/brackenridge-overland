@@ -128,7 +128,7 @@ button.go:hover{background:#ff9140}
 #race:not(.hide)~#clock{display:none}
 #foothint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:15px Barlow,sans-serif;background:rgba(0,0,0,.45);padding:8px 14px;border-radius:10px;text-align:center}#foothint b{color:var(--acc)}html.touch #foothint{display:none}
 #food{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font:700 12px Barlow,sans-serif;letter-spacing:.08em;text-shadow:0 1px 4px rgba(0,0,0,.7)}#food i{display:block;width:140px;height:8px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}#food b{display:block;height:100%;background:#7fc15a;transition:width .5s}#food b.low{background:#e0533a}#food em{font-style:normal;color:var(--acc)}
-#xhair{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.5);display:none}#xhair:after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff}html.scope #xhair{display:block}html.scope canvas{cursor:none}
+#xhair{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.5);display:none}#xhair:after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff}html.scope #xhair{display:block}html.scope canvas{cursor:none}html.nohunt #food,html.nohunt #taim,html.nohunt #tshoot{display:none}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:40}#fade.on{opacity:1}
 #vname small{display:block;font:15px Barlow,sans-serif;color:var(--ink);opacity:.8}
 #race{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -188,6 +188,7 @@ html.touch #help{display:none}html.touch #speed{bottom:auto;top:110px}html.touch
   <button id="preset">Recover vehicle</button>
   <label>Time of day</label><div class="seg" id="tod"></div>
   <label>Weather</label><div class="seg" id="wthr"><button data-w="1">On</button><button data-w="0">Off</button></div>
+  <label>Food &amp; hunting</label><div class="seg" id="huntopt"><button data-h="1">On</button><button data-h="0">Off</button></div>
   <label>Engine sound</label><div class="seg" id="snd"><button data-s="0">Off</button><button data-s="1">Quiet</button><button data-s="2">Loud</button></div>
   <label>Units</label><div class="seg" id="units"><button data-u="kmh">km/h</button><button data-u="mph">mph</button></div>
   <label>Graphics</label><div class="seg" id="qual"><button data-q="0">Fast</button><button data-q="1">High</button></div>
@@ -261,7 +262,7 @@ const STY = {
 };
 const TOD = {Dawn:{el:4,az:110,fog:0xc9c3bb,hemi:[0xd9c6b0,0x3a3428],sun:0xffc89a,si:2.2,exp:0.55},Morning:{el:22,az:130,fog:0xbfcbd3,hemi:[0xcfe0f0,0x40422e],sun:0xfff0dc,si:3.0,exp:0.5},
  Noon:{el:62,az:170,fog:0xb7c8d6,hemi:[0xd4e4f5,0x4a4a36],sun:0xffffff,si:3.4,exp:0.45},Golden:{el:7,az:250,fog:0xd8b896,hemi:[0xe7c9a6,0x3e3226],sun:0xffb070,si:2.8,exp:0.55}};
-let settings = {tod:null,units:'kmh',q:1,col:{},map:'valley',wx:1,snd:1,name:'',lights:'auto'};
+let settings = {tod:null,units:'kmh',q:1,col:{},map:'valley',wx:1,snd:1,name:'',lights:'auto',hunt:1};
 try { Object.assign(settings, JSON.parse(localStorage.getItem('bo_set') || '{}')); } catch (e) {}
 const saveSet = () => { try { localStorage.setItem('bo_set', JSON.stringify(settings)); } catch (e) {} };
 let bests = {}; try { bests = JSON.parse(localStorage.getItem('bo_best') || '{}'); } catch (e) {}
@@ -1571,12 +1572,13 @@ function toGarage() { clearNPCs(); if (FOOT.on) leaveFoot(); state.mode = 'garag
   if (NET.role) { $('lobbybar').classList.remove('hide'); netSend({ t: 'gone' }); if (NET.role === 'host') netBroadcast({ t: 'end' }); } }
 function togglePause() { if (state.mode === 'garage') return; paused = !paused; $('pause').classList.toggle('hide', !paused); syncPause(); }
 function syncPause() { [...$('tod').children].forEach(c => c.classList.toggle('on', c.dataset.t === (settings.tod || MAP.tod))); [...$('units').children].forEach(c => c.classList.toggle('on', c.dataset.u === settings.units));
-  [...$('qual').children].forEach(c => c.classList.toggle('on', +c.dataset.q === settings.q)); [...$('wthr').children].forEach(c => c.classList.toggle('on', +c.dataset.w === settings.wx)); [...$('snd').children].forEach(c => c.classList.toggle('on', +c.dataset.s === settings.snd));
+  [...$('qual').children].forEach(c => c.classList.toggle('on', +c.dataset.q === settings.q)); [...$('wthr').children].forEach(c => c.classList.toggle('on', +c.dataset.w === settings.wx)); [...$('snd').children].forEach(c => c.classList.toggle('on', +c.dataset.s === settings.snd)); [...$('huntopt').children].forEach(c => c.classList.toggle('on', +c.dataset.h === (settings.hunt ?? 1))); syncHunt();
   $('pgarage').textContent = NET.role === 'host' ? 'Back to lobby (ends round for everyone)' : NET.role ? 'Back to lobby' : 'Back to garage'; }
 $('presume').onclick = togglePause; $('pgarage').onclick = toGarage; $('preset').onclick = () => { recover(); togglePause(); };
 $('tod').innerHTML = Object.keys(TOD).map(k => `<button data-t="${k}">${k}</button>`).join('');
 $('tod').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (MAP.cycle) { CLOCK = { Dawn: 6, Morning: 9, Noon: 12.5, Golden: 18.4 }[b.dataset.t]; applyTOD(); return; } settings.tod = b.dataset.t; saveSet(); applyTOD(); syncPause(); };
 $('units').onclick = e => { const b = e.target.closest('button'); if (!b) return; settings.units = b.dataset.u; saveSet(); syncPause(); };
+$('huntopt').onclick = e => { const b = e.target.closest('button'); if (!b) return; settings.hunt = +b.dataset.h; if (!settings.hunt) { if (HUNT.aim) setHuntAim(false); HUNT.food = 100; HUNT.cook = null; } saveSet(); syncPause(); };
 $('snd').onclick = e => { const b = e.target.closest('button'); if (!b) return; settings.snd = +b.dataset.s; saveSet(); syncPause(); };
 $('wthr').onclick = e => { const b = e.target.closest('button'); if (!b) return; settings.wx = +b.dataset.w; saveSet(); buildWeather(); applyTOD(); syncPause(); };
 $('qual').onclick = e => { const b = e.target.closest('button'); if (!b) return; settings.q = +b.dataset.q; saveSet(); renderer.shadowMap.enabled = !!settings.q; grassMesh.forEach(g => g.visible = !!settings.q); scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); resize(); syncPause(); };
@@ -1822,7 +1824,7 @@ function stepFoot(dt) {
   if (!FOOT.on) return; stepAimKeys(dt); const AR = !HUNT.aim; let mx = ((keys.KeyD || (AR && keys.ArrowRight)) ? 1 : 0) - ((keys.KeyA || (AR && keys.ArrowLeft)) ? 1 : 0), mz = ((keys.KeyW || (AR && keys.ArrowUp)) ? 1 : 0) - ((keys.KeyS || (AR && keys.ArrowDown)) ? 1 : 0);
   if (touch.jx || touch.jy) { mx = touch.jx; mz = touch.jy; } const run = keys.ShiftLeft || keys.ShiftRight || touch.g, mag = Math.min(1, Math.hypot(mx, mz));
   const cy = FOOT.camYaw, fx = Math.sin(cy), fz = Math.cos(cy), dirx = fx * mz - fz * mx, dirz = fz * mz + fx * mx, dl = Math.hypot(dirx, dirz) || 1;
-  const starving = HUNT.food <= 0; let want = mag * (run && !starving && !HUNT.aim ? 5.2 : HUNT.aim ? 1.0 : starving ? 1.6 : 2.2); const wdepth = HASWATER && !ICE ? WATER - hAt(FOOT.pos.x, FOOT.pos.z) : 0; if (wdepth > 0.4) want *= 0.5;
+  const starving = huntOn() && HUNT.food <= 0; let want = mag * (run && !starving && !HUNT.aim ? 5.2 : HUNT.aim ? 1.0 : starving ? 1.6 : 2.2); const wdepth = HASWATER && !ICE ? WATER - hAt(FOOT.pos.x, FOOT.pos.z) : 0; if (wdepth > 0.4) want *= 0.5;
   FOOT.spd += clamp(want - FOOT.spd, -12 * dt, 8 * dt);
   if (HUNT.aim) FOOT.yaw = FOOT.camYaw; else if (mag > 0.05) { const ty = Math.atan2(dirx, dirz); let d = ty - FOOT.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; FOOT.yaw += d * Math.min(1, dt * 10); }
   const nx = FOOT.pos.x + (mag > 0.05 ? dirx / dl : Math.sin(FOOT.yaw)) * FOOT.spd * dt, nz = FOOT.pos.z + (mag > 0.05 ? dirz / dl : Math.cos(FOOT.yaw)) * FOOT.spd * dt;
@@ -1978,7 +1980,7 @@ function stepAnimals(dt) {
       if (FOOT.on && d < Math.max(2.2, sp.r * 2.6)) { HUNT.raw += sp.meat; flash('+' + sp.meat + ' raw meat', 'Cook it at a campfire: stand by a lit fire and press ' + (isTouch ? 'Fire' : 'F')); a.gone = true; a.respawn = 60 + Math.random() * 60; a.g.visible = false; sfxPick(); }
       continue; }
     a.scared = Math.max(0, a.scared - dt); a.cool = Math.max(0, a.cool - dt);
-    if (sp.bear) { if (FOOT.on && (d < 32 || a.scared > 0) && a.cool <= 0) { if (a.st !== 'charge') flash('A bear is charging!', 'Shoot it or run back to your car'); a.st = 'charge'; } else if (a.st === 'charge') { a.st = 'walk'; a.t = 4; a.tgt = Math.atan2(-dx, -dz); } }
+    if (sp.bear) { if (huntOn() && FOOT.on && (d < 32 || a.scared > 0) && a.cool <= 0) { if (a.st !== 'charge') flash('A bear is charging!', 'Shoot it or run back to your car'); a.st = 'charge'; } else if (a.st === 'charge') { a.st = 'walk'; a.t = 4; a.tgt = Math.atan2(-dx, -dz); } }
     else if ((FOOT.on && d < sp.flee * (running ? 1.7 : 1)) || (carLoud && d < 40) || a.scared > 0) { if (a.st !== 'flee') { a.t = 5 + Math.random() * 4; a.tgt = Math.atan2(-dx, -dz) + (Math.random() - 0.5) * 0.8; } a.st = 'flee'; }
     a.t -= dt;
     if (a.st === 'flee' && a.t < 0) { a.st = 'idle'; a.t = 2 + Math.random() * 4; }
@@ -2009,12 +2011,16 @@ function hurtAnimal(a) {
   a.hp--; sfxHit(); if (a.hp > 0) { if (a.sp.bear) { a.st = 'charge'; a.cool = 0; } else { a.scared = 8; } flash('Hit!', 'The ' + a.sp.name + ' is still going'); return; }
   a.dead = true; a.deadT = 0; a.side = Math.random() > 0.5 ? 1 : -1; a.mixer.stopAllAction(); flash('You got a ' + a.sp.name + '!', 'Walk up to it to collect the meat');
 }
+const huntOn = () => settings.hunt !== 0;
+function syncHunt() { document.documentElement.classList.toggle('nohunt', !huntOn()); if (RIFLE && !huntOn() && RIFLE.parent) RIFLE.parent.remove(RIFLE); }
 function setHuntAim(on) {
+  if (on && !huntOn()) { flash('Hunting is off', 'Turn it on in the menu: Food & hunting'); return; }
   if (on && !FOOT.on) { flash('Get out first', isTouch ? 'Tap Out, then Aim' : 'Press E to get out, then hold right-click or Q to aim'); return; }
   HUNT.aim = on; document.documentElement.classList.toggle('scope', on); $('taim').classList.toggle('on', on);
   if (on) { HUNT.pitch = 0.05; if (!isTouch) try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } else if (document.pointerLockElement) document.exitPointerLock();
 }
 function shoot() {
+  if (!huntOn()) return;
   if (!FOOT.on) { flash('Get out first'); return; } if (!HUNT.aim) { setHuntAim(true); return; } if (HUNT.reload > 0) return;
   HUNT.reload = 1.2; HUNT.kick = 0.06; HUNT.gunT = 0.06; sfxGun();
   const o = camera.position.clone(), dir = _v[9].set(0, 0, -1).applyQuaternion(camera.quaternion).normalize(), p = new THREE.Vector3();
@@ -2035,11 +2041,11 @@ function sfxGun() { if (!AC || !eng) return; const t = AC.currentTime, s = AC.cr
 function sfxHit() { if (!AC || !eng) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = 180; g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g).connect(eng.master); o.start(t); o.stop(t + 0.15); }
 function sfxPick() { if (!AC || !eng) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.setValueAtTime(780, t + 0.08); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.connect(g).connect(eng.master); o.start(t); o.stop(t + 0.3); }
 function tryCook() {
-  if (!FOOT.on || HUNT.raw <= 0 || HUNT.cook) return false; const f = FIRES.find(f => Math.hypot(f.x - FOOT.pos.x, f.z - FOOT.pos.z) < 4); if (!f) return false;
+  if (!huntOn() || !FOOT.on || HUNT.raw <= 0 || HUNT.cook) return false; const f = FIRES.find(f => Math.hypot(f.x - FOOT.pos.x, f.z - FOOT.pos.z) < 4); if (!f) return false;
   HUNT.cook = { t: 0 }; flash('Cooking…', 'Stay by the fire'); return true;
 }
 function stepFood(dt) {
-  if (state.mode === 'garage' || paused || sleeping) return;
+  if (state.mode === 'garage' || paused || sleeping || !huntOn()) return;
   const rate = FOOT.on ? (FOOT.spd > 3 ? 0.22 : 0.11) : 0.05; HUNT.food = Math.max(0, HUNT.food - rate * dt);
   if (HUNT.food < 20 && !HUNT.warned) { HUNT.warned = true; flash("You're getting hungry", 'Hunt an animal and cook it at a campfire'); } if (HUNT.food > 35) HUNT.warned = false;
   if (HUNT.cook) { HUNT.cook.t += dt; const f = FIRES.find(f => Math.hypot(f.x - FOOT.pos.x, f.z - FOOT.pos.z) < 5); if (!FOOT.on || !f) { HUNT.cook = null; flash('Cooking stopped', 'Stay by the fire'); }
@@ -2049,7 +2055,7 @@ function stepFood(dt) {
 }
 let RIFLE = null;
 function rifleMesh() { if (RIFLE !== null) return RIFLE; const p = assetParts('rifle', { w: 1.1, rotY: Math.PI }); if (!p) return RIFLE = false; const g = new THREE.Group(); for (const q of p) { const m = new THREE.Mesh(q.g, q.m); m.castShadow = true; g.add(m); } return RIFLE = g; }
-function poseRifle() { const r = rifleMesh(); if (!r || !HIKER) return; if (r.parent !== HIKER.g) HIKER.g.add(r);
+function poseRifle() { const r = rifleMesh(); if (!r || !HIKER || !huntOn()) return; if (r.parent !== HIKER.g) HIKER.g.add(r);
   if (HUNT.aim) { r.position.set(-0.2, 1.42 - HUNT.kick, 0.36 - HUNT.kick * 2); r.rotation.set(-HUNT.pitch - HUNT.kick * 3, 0, 0); } else { r.position.set(0.02, 1.25, -0.2); r.rotation.set(-1.35, 0, 0.55); } }
 
 /* ================= Main loop ================= */
@@ -2116,7 +2122,7 @@ async function loadMap(id, trail = 0) {
   spawnAnimals(); await step('Lighting the sky…', 86); $('clock').textContent = ''; applyTOD(); buildWeather(); setTrail(trail);
   await step('Ready', 100); $('load').classList.add('hide'); loading = false;
 }
-await step('Loading the vehicle models…', 10); await loadModels(); sel = Math.max(0, VEH.findIndex(v => v.id === settings.last));
+await step('Loading the vehicle models…', 10); await loadModels(); syncHunt(); sel = Math.max(0, VEH.findIndex(v => v.id === settings.last));
 await loadMap(settings.map);
 await step('Rolling out the garage…', 100);
 pick(sel); renderer.compile(scene, camera);
